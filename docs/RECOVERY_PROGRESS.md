@@ -1,0 +1,358 @@
+# Recovery Progress
+
+**Project:** Dashboard / Vendor Risk Console
+**Phase:** 1 — independent repository audit and recovery plan
+**Status:** Complete; awaiting plan approval. No application code has been changed.
+**Branch:** `feat/dashboard-recovery` (created from `main`, local only)
+**Baseline commit:** `de6a523`
+**Audit date:** 2026-11-28
+
+## Phase 1 checklist
+
+- [x] Inspect repository structure, tracked files and Git history.
+- [x] Inspect `package.json`, lockfile, Vite, TypeScript, ESLint, Prettier and shadcn configuration.
+- [x] Inspect all application components, constants, hooks, styles and UI primitives.
+- [x] Run a clean dependency install.
+- [x] Run the production build and record output.
+- [x] Run ESLint and record failures.
+- [x] Check for tests, CI, documentation and release history.
+- [x] Run dependency audit and outdated-package checks.
+- [x] Smoke-test the development server in a browser and capture console/network state.
+- [x] Record findings, risks, milestones, acceptance criteria and files to change.
+- [x] Create `docs/RECOVERY_PLAN.md` and this progress log.
+- [ ] Obtain approval before beginning implementation.
+
+## Environment
+
+| Item | Value |
+| --- | --- |
+| OS | macOS (local development environment) |
+| Node | v26.13.1 |
+| npm | 11.20.0 |
+| Lockfile | `package-lock.json`, lockfileVersion 3 |
+| Installed tree | 289 packages after `npm ci` |
+| Remote | `https://github.com/iamramchandrakarki/Dashboard.git` |
+| Source files | 26 tracked files under `src/`, 3,392 lines |
+| Tracked files total | 39 |
+
+Node 26 is newer than the recommended CI baseline. The plan pins CI to Node 22 LTS and adds
+version metadata so local and CI behaviour do not drift silently.
+
+## Verification log
+
+Commands were run from the repository root on the baseline commit. `dist/` is gitignored and was
+not committed.
+
+### 1. Clean install
+
+Command: `npm ci --no-audit --no-fund`
+
+Result: **PASS** (exit 0), `added 289 packages in 3s`.
+
+Notable warnings: npm reported install scripts not covered by its allow-list for `core-js-pure`
+(postinstall), `esbuild` (postinstall) and `fsevents` (install). The build still succeeded. These
+packages are build/test tooling, not shipped application code.
+
+### 2. Production build
+
+Command: `npm run build` (`tsc -b && vite build`)
+
+Result: **PASS** (exit 0).
+
+```text
+vite v7.3.1 building client environment for production...
+✓ 2456 modules transformed.
+dist/assets/favicon-DvX6ZSdF.svg    0.41 kB │ gzip:   0.20 kB
+dist/index.html                     0.74 kB │ gzip:   0.41 kB
+dist/assets/index-BFHpwPqu.css     52.06 kB │ gzip:   9.36 kB
+dist/assets/index-CcPQ-OvX.js     781.38 kB │ gzip: 228.56 kB
+(!) Some chunks are larger than 500 kB after minification.
+✓ built in 1.90s
+```
+
+The build emits one chunk-size warning. The warning is not suppressed; bundle splitting and route
+lazy-loading are part of the implementation plan.
+
+### 3. Lint
+
+Command: `npm run lint` (`eslint .`)
+
+Result: **FAIL** (exit 1), 4 errors, 0 warnings.
+
+```text
+src/components/ThemeProvider.tsx
+  69:14  error  Fast refresh only works when a file only exports components.
+                react-refresh/only-export-components
+
+src/components/ui/button.tsx
+  62:18  error  Fast refresh only works when a file only exports components.
+                react-refresh/only-export-components
+
+src/components/ui/sidebar.tsx
+  615:26 error  Cannot call impure function during render (`Math.random`).
+                react-hooks/purity
+
+src/components/ui/sidebar.tsx
+  729:3  error  Fast refresh only works when a file only exports components.
+                react-refresh/only-export-components
+
+✖ 4 problems (4 errors, 0 warnings)
+```
+
+Three errors come from the common pattern of exporting a provider hook, sidebar hook or button variants beside a component.
+One is a real render-purity issue in the generated sidebar skeleton. M0 fixes the purity issue and
+scopes the fast-refresh exception narrowly to generated primitives; application code remains under
+the strict rule.
+
+
+### 4. Dependency audit
+
+Command: `npm audit`
+
+Result: **43 advisories** reported: 3 low, 9 moderate, 31 high, 0 critical.
+
+`npm audit --omit=dev` still reports 12 advisories (2 moderate, 10 high) because Tailwind and the
+Tailwind Vite plugin are declared as runtime dependencies and because Recharts pulls `lodash`.
+Most of the full count is build and lint tooling (Babel, ESLint, Rollup, picomatch, source-map-js).
+All entries in the current tree reported `fixAvailable: false`; that reflects the registry
+snapshot at audit time, not a claim that no mitigation exists.
+
+Command: `npm outdated --cache /tmp/npm-cache-dashboard-audit`
+
+Result: 25 packages have newer releases, including React 19.3.1, Vite 7.3.8, Tailwind 4.3.5,
+ESLint 9.39.5, Radix packages, and major versions of TypeScript, Vite, Recharts, ESLint and
+Lucide. The plan refreshes compatible patch/minor versions in M0 and evaluates major upgrades
+only with regression coverage. Recharts 3 and TypeScript 7 are not drive-by upgrades.
+
+The first `npm outdated` attempt failed with `EPERM` because the user-level npm cache contained
+root-owned files. Re-running with an isolated temporary cache produced the result above. This is a
+local environment issue, not a repository defect.
+
+### 5. Runtime smoke test
+
+Command: `npm run dev -- --port 5173 --strictPort`
+
+Result: **PASS for page load, with visible layout defects.** Vite 7.3.1 was ready in 215 ms.
+
+- Browser loaded `http://localhost:5173/` with title `NoobHub`.
+- Console contained only Vite connection debug messages; no runtime errors.
+- All requested application modules and dependencies returned HTTP 200.
+- The preview viewport was approximately 714 CSS px wide.
+- The mobile sidebar sheet was **open on initial load** and covered the left portion of the
+  dashboard. The chart card header was underneath it. This was not a click; it is the default
+  behaviour caused by the mount effect in `AppSidebar`.
+- The desktop layout was not visually captured at 1440 px in this environment. The desktop
+  collapse defect is established from the controlled `open={false}` prop and the absence of any
+  sidebar trigger/rail, not from a desktop screenshot.
+
+## Repository audit
+
+### Git and history
+
+- 13 commits on `main`; clean working tree at audit start; no feature branches.
+- HEAD `de6a523` (`Radial chart`), also tagged `Typescript`.
+- History is a sequence of UI increments (sidebar, header, theme, page layout, shadcn, radial
+  chart). There is no recovery, test, CI or documentation history.
+- No release process, versioning, changelog or pull-request history.
+- Remote is the expected GitHub repository. No secrets or large generated files are tracked.
+
+### Application structure
+
+- Entry: `src/main.tsx` → `src/App.tsx`; no router, no providers beyond theme/sidebar.
+- One screen: a page header, a chart card and a monitoring card.
+- 26 source files: 11 application/component files, 10 shadcn primitives, 5 support files.
+- No feature folders, data layer, validation, storage, routes, tests or error boundary.
+
+### Configuration and dependencies
+
+- React 19.2.3, TypeScript 5.9.3, Vite 7.3.1, Tailwind 4.1.18, Recharts 2.15.4, Radix packages,
+  lucide-react, react-avatar, cva, clsx and tailwind-merge are installed and resolve.
+- `package.json` is still named `shadcn`, version `0.0.0`; only `dev`, `build`, `lint` and `preview`
+  scripts exist. No `test`, `typecheck`, `format` or `audit` script.
+- `vite.config.ts` configures React, Tailwind and the `@` alias correctly for the current directory.
+- TypeScript is strict and has `noUnusedLocals`, `noUnusedParameters`, `erasableSyntaxOnly` and
+  `verbatimModuleSyntax`. This is a good foundation.
+- **Portability defect:** all three tsconfigs use `../Dashboard/...` for build info, includes and
+  `baseUrl`. The build passes only when the checkout directory is literally named `Dashboard`.
+  A clone into `vendor-risk-console/` fails type checking. CI happens to check out into a folder
+  named `Dashboard`, which hides the defect.
+- ESLint uses flat config with recommended JS/TS, React Hooks 7 and React Refresh. It currently
+  fails (see verification log).
+- Prettier is installed and configured, but there is no format script or check; formatting is
+  inconsistent between generated primitives (double quotes, no semicolons) and app code.
+- `index.html` title is `NoobHub`, favicon path is the nonstandard `/public/favicon.svg` (it
+  resolves in dev and is hashed in the build), and the Google Fonts request for Inter is never
+  applied to `--font-sans`. The app renders the system font while paying the network cost.
+
+
+### Components and features
+
+**Working:** shadcn sidebar/sheet primitives render; theme drop-down switches light/dark/system
+visually; the mobile menu button opens the sheet; chart containers render; cards and page layout
+are responsive at a basic level; Radix dropdowns work with a mouse; tooltips render.
+
+**Incomplete or broken:**
+
+- `App.tsx` renders a single dashboard. There is no route table, directory, detail view, reports,
+  settings or not-found page.
+- `SidebarProvider open={false}` makes the desktop sidebar permanently icon-collapsed. `AppSidebar`
+  has no `SidebarTrigger` or `SidebarRail`, so there is no way to expand it; the keyboard shortcut
+  updates internal state that the controlled prop overrides. The cookie is written but never read.
+- `AppSidebar` runs `toggleSidebar()` in a mount effect. Because `useIsMobile` flips from false to
+  true after mount, the effect re-runs and opens the mobile sheet automatically on every load.
+  There is no visible close button; the sheet relies on overlay click or Escape.
+- All 12 sidebar/user-menu URLs are `#`. Header search, Customize, Export, both card menus, all six
+  card menu items, both card footer buttons, mobile log-out, profile/account/documentation/sign-out
+  menu items and Add Account have no handlers. The profile radio group has a fixed value and no
+  change handler. The displayed keyboard shortcuts are decorative.
+- `UserMenu` uses a default Radix trigger around a `<div>` avatar. That renders a `<button>` with a
+  block element inside and no reliable accessible name; it is not the intended `asChild` pattern.
+- `PageHeader` is hard-coded to `Welcome back, Ram!` while the profile is Salvador Pearson.
+- `DashboardCard` accepts `text` and `footerText` but ignores them. Its menu trigger is an unnamed
+  icon button. Its footer always renders an outline button, which encourages dead actions.
+- `ThemeProvider` reads `localStorage` without validation or error handling, applies the class in
+  `useEffect` after first paint (dark-theme flash), does not listen for system-theme changes, and
+  checks `context === undefined` even though the context default is an object, so using the hook
+  outside the provider silently returns no-ops instead of failing.
+- `AppRadialChart` indexes `VENDOR_MONITORED[0]` without a guard. An empty array crashes the page.
+  The radial chart has fixed geometry (`cy=104`, `innerRadius=90`, `outerRadius=140`) inside a
+  small container and can clip.
+- `AppBarChart` hard-codes the region series and `VENDOR_BREAKDOWN`; it uses a `ChartLegend` slot to
+  render the word `Month` instead of a region legend, so the colours are unexplained. The chart
+  card is titled only `Dashboard` and described as `Keep Track and Security ratings`.
+- Chart data is a synthetic monthly count from 2025, not vendor risk, and does not update with any
+  portfolio state.
+- `Card` defaults to `bg-card`, but `DashboardCard` overrides it with `bg-background`. In dark mode
+  the cards blend into the page background; the screenshot shows essentially border-only panels.
+- There is no data model, no vendor list, no create/edit/delete, no search/filter/sort/pagination,
+  no assessment history, no reports, no CSV export and no preferences.
+- There is no 404, error boundary, toast/status region, form validation or empty state.
+
+### Constants and data
+
+- `src/constants/index.ts` is 620 lines. Lines 151-620 (about 470 lines) are a commented-out
+  `VENDOR_MOVEMENTS` array with 50 vendor records, Google favicon URLs and inline `categories`
+  strings. It references a missing `@/components/Columns` type import.
+- Live chart constants (`VENDOR_BREAKDOWN`, `VENDOR_MONITORED`) are hard-coded and untyped beyond
+  inference. `year` is unused.
+- Navigation, user menu, profiles, card menu and chart data are mixed in one file.
+- Profile avatars are fetched from `randomuser.me`; the commented vendor logos would be fetched
+  from Google. Both create an avoidable network/privacy dependency and fail offline.
+- No seed data is typed, validated or versioned.
+
+### Theme, responsive and accessibility
+
+- Light/dark variables exist and are coherent. `color-scheme` is not set, so native controls and
+  scrollbars do not follow the theme.
+- No pre-paint theme script: a stored dark preference paints light first.
+- No `prefers-reduced-motion` handling anywhere; sidebar/sheet/chart transitions always run.
+- Breakpoints: the mobile/desktop switch is 1024 px; the header is `lg:hidden`; the page header
+  hides search/theme below `lg`. Between 768 and 1023 px the app uses the mobile header and sheet,
+  which is coherent, but the sidebar state bugs dominate both ranges.
+- Icon-only card menu and user menu triggers are unnamed or unreliable; sortable table semantics
+  do not exist yet because there is no table.
+- Card menus use icon buttons without labels. The chart has no text summary for assistive tech.
+- Focus rings exist via shadcn styles, but there is no skip link, no `main` id and no route focus
+  management.
+- Mobile sheet has no visible close control. Overlay click is the only pointer exit.
+
+### Tests, CI and documentation
+
+- No test files, test runner, coverage configuration or fixtures.
+- No `.github/` directory, workflow, branch protection evidence or CI badge.
+- No README, CONTRIBUTING, SECURITY, CHANGELOG, LICENSE or product documentation.
+- No deployment configuration or documented hosting target.
+- No `.nvmrc` or `engines` field.
+
+
+## Findings register
+
+Severity: **Critical** blocks any credible use; **High** is required for the target product;
+**Medium** affects quality, accessibility or security; **Low** is polish or maintainability.
+
+| ID | Severity | Finding | Evidence | Target |
+| --- | --- | --- | --- | --- |
+| A1 | Critical | Desktop sidebar is permanently icon-collapsed and cannot be expanded. | `SidebarProvider open={false}`; no trigger/rail; controlled prop overrides toggles. | M1 |
+| A2 | High | Mobile sidebar auto-opens on every load and lacks a visible close control. | `AppSidebar` mount effect + `useIsMobile` transition; runtime smoke. | M1 |
+| A3 | High | No routing and no working navigation; all sidebar/user-menu links are `#`. | `App.tsx`, `constants/index.ts`; 12 dead hrefs. | M1 |
+| A4 | High | No vendor domain: no directory, CRUD, detail, assessments, reports, CSV or preferences. | Only one dashboard screen; constants are chart arrays. | M1-M5 |
+| A5 | High | TypeScript config is coupled to a directory literally named `Dashboard`. | `../Dashboard` in three tsconfigs; CI checkout masks it. | M0 |
+| A6 | High | Lint fails with four errors and there is no CI to catch regressions. | `npm run lint` output. | M0 |
+| A7 | High | No automated tests, CI, README or recovery documentation. | Repository inventory. | M0/M6 |
+| A8 | Medium | Theme flashes on load, accepts invalid storage values and ignores system changes. | `ThemeProvider` effect/storage code; no pre-paint script. | M1 |
+| A9 | Medium | Branding and identity are inconsistent (`NoobHub`, `Ram`, Salvador Pearson, unused Inter). | `index.html`, `Logo`, `PageHeader`, constants, `index.css`. | M1 |
+| A10 | Medium | User menu trigger is invalid/unlabelled and menus contain fake accounts and shortcuts. | `UserMenu.tsx`; `constants/index.ts`. | M1 |
+| A11 | Medium | More than 20 visible controls are inert; some are destructive-looking. | Verified handlers on header, cards, user menu, sign-out. | M1-M2 |
+| A12 | Medium | Charts hard-code data, lack a region legend, crash on empty data and have no text summary. | `AppBarChart`, `AppRadialChart`, constants. | M2 |
+| A13 | Medium | 43 dependency advisories (31 high) and 25 outdated packages; no remediation process. | `npm audit`, `npm outdated`. | M0/M6 |
+| A14 | Medium | Initial bundle is 781 kB (228.56 kB gzip); Recharts is eagerly loaded. | Build output; chunk warning. | M2/M6 |
+| A15 | Medium | Cards have no footer action contract and use `bg-background`, reducing dark-mode hierarchy. | `DashboardCard`, `Card`, runtime screenshot. | M2 |
+| A16 | Medium | No empty, error, 404 or loading states; a bad storage payload or empty chart array can break the page. | No boundary/404; `VENDOR_MONITORED[0]`. | M1/M6 |
+| A17 | Low | Dead commented vendor block (~470 lines, 50 records) and a broken type import remain. | `constants/index.ts:24,151-620`. | M1 |
+| A18 | Low | `DashboardCard` accepts unused `text`/`footerText`; menu trigger has no accessible name. | Component source. | M2 |
+| A19 | Low | No `color-scheme`, reduced-motion handling, skip link or route focus management. | `index.css`, layout. | M6 |
+| A20 | Low | Remote avatars and Google Fonts create network/privacy dependencies; fonts are not applied. | `index.html`, constants. | M1 |
+| A21 | Low | No Node version pin or engines; local Node 26 differs from likely CI runtime. | `package.json`; no `.nvmrc`. | M0 |
+| A22 | Low | Git tag `Typescript` points at HEAD; no versioning/release process. | `git tag -n`. | M6 |
+| A23 | Info | Favicon path is nonstandard but resolves in dev and is hashed in the build. | `index.html`; curl 200; dist output. | M1 |
+
+## What is already useful
+
+- The React/Vite/TypeScript/Tailwind foundation is sound and builds quickly.
+- The neutral zinc palette, radius tokens and blue primary are a credible enterprise base.
+- shadcn sidebar, sheet, dropdown, tooltip, card, button, skeleton and chart wrappers are reusable.
+- `ChartContainer` already handles responsive sizing and theme-aware CSS variables.
+- The strict TypeScript settings are a good baseline.
+- The logo grid mark can be retained with a new wordmark.
+- The existing page rhythm (content padding, card header/footer borders) can be refined rather
+  than discarded.
+
+## Audit limitations
+
+- The desktop (1440 px) screenshot was not captured because the available preview viewport was
+  approximately 714 px. Desktop sidebar behaviour is proven from source, not visual capture.
+- CI has not run because no workflow exists and the branch has not been pushed.
+- Dependency advisory counts are a point-in-time registry snapshot and will change.
+- No load, memory or cross-browser profiling was performed beyond the production bundle size.
+- No real vendor data was supplied, so the proposed seed model is based on the commented records
+  and the target feature set, not on an approved production schema.
+- The `npm outdated` check required an isolated cache because of a local npm cache permission
+  problem; the repository's own install was unaffected.
+
+## Files inspected
+
+Configuration: `package.json`, `package-lock.json`, `vite.config.ts`, `eslint.config.js`,
+`tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`, `components.json`, `index.html`,
+`.gitignore`, `.prettierrc`, `.prettierignore`.
+
+Application: `src/main.tsx`, `src/App.tsx`, `src/index.css`, `src/assets/Logo.tsx`,
+`src/components/AppSidebar.tsx`, `AppBarChart.tsx`, `AppRadialChart.tsx`, `DashboardCard.tsx`,
+`Header.tsx`, `Page.tsx`, `ThemeProvider.tsx`, `ThemeToggle.tsx`, `UserMenu.tsx`,
+`src/constants/index.ts`, `src/hooks/use-mobile.ts`, `src/lib/utils.ts`.
+
+Primitives: `src/components/ui/button.tsx`, `card.tsx`, `chart.tsx`, `dropdown-menu.tsx`, `input.tsx`,
+`separator.tsx`, `sheet.tsx`, `sidebar.tsx`, `skeleton.tsx`, `tooltip.tsx`.
+
+Repository metadata: Git log, branches, tags, remotes, tracked file inventory and working tree.
+
+## Phase 1 outputs
+
+1. `docs/RECOVERY_PLAN.md` — scope, architecture, data/risk model, milestones, acceptance criteria,
+   risks, files to change and approval workflow.
+2. `docs/RECOVERY_PROGRESS.md` — this audit log, environment, command evidence and findings.
+3. Branch `feat/dashboard-recovery` with the two docs committed separately from `main`.
+
+No dependency, source, configuration or test file has been changed in Phase 1.
+
+## Approval gate
+
+Implementation starts after the plan is approved. Approval should confirm:
+
+- The product direction and working name (`Vendor Risk Console`).
+- Frontend-only scope with local persistence and no auth/backend.
+- The proposed data and risk model, including the simulated-rating disclosure.
+- The single new runtime dependency (`react-router-dom`) and the test-only tooling.
+- Milestone order M0-M6 and the acceptance criteria.
+- The defaults in section 18 of the plan (demo organisation, seed size, capacity, theme).
+
+Explicit approval is required before merge, deployment, release publication or pushing the branch.
