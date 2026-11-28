@@ -1,3 +1,4 @@
+import { AlertTriangleIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -45,11 +46,22 @@ export function DeleteAssessmentDialog({
         <DialogHeader>
           <DialogTitle>Delete assessment?</DialogTitle>
           <DialogDescription>
-            This removes the {formatDate(assessment.assessedAt)} review for
-            {' '}{vendorName}. If it is the latest review, the vendor rating falls
-            back to the next completed assessment. This action cannot be undone.
+            This removes the {formatDate(assessment.assessedAt)} review for{' '}
+            <strong className='text-foreground'>{vendorName}</strong>. If it is
+            the latest review, the vendor rating falls back to the next
+            completed assessment. This action cannot be undone.
           </DialogDescription>
         </DialogHeader>
+        <div className='flex items-start gap-2.5 rounded-md border border-destructive/25 bg-destructive/[0.06] p-3 text-xs leading-5 text-muted-foreground'>
+          <AlertTriangleIcon
+            aria-hidden='true'
+            className='mt-0.5 size-4 shrink-0 text-destructive'
+          />
+          <p>
+            Deleting this record permanently updates the vendor&apos;s
+            assessment timeline in this browser.
+          </p>
+        </div>
         <DialogFooter>
           <Button type='button' variant='outline' autoFocus onClick={onClose}>
             Cancel

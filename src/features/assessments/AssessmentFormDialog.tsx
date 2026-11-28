@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from 'react';
+import { AlertCircleIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -10,6 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import {
   ASSESSMENT_STATUSES,
@@ -35,9 +37,6 @@ type AssessmentFormDialogProps = {
   onClose: () => void;
   onSaved: (message: string) => void;
 };
-
-const SELECT_CLASS =
-  'border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive h-9 w-full rounded-md border bg-transparent px-3 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30';
 
 function errorId(formId: string, field: keyof AssessmentFormValues) {
   return `${formId}-${field}-error`;
@@ -90,8 +89,8 @@ export function AssessmentFormDialog({
 
     dispatch({ type: 'assessment/add', assessment: nextAssessment });
     const vendorName =
-      state.vendors.find((vendor) => vendor.id === nextAssessment.vendorId)?.name ??
-      'Vendor';
+      state.vendors.find((vendor) => vendor.id === nextAssessment.vendorId)
+        ?.name ?? 'Vendor';
     onSaved(
       editing
         ? `Assessment for ${vendorName} updated.`
@@ -127,21 +126,24 @@ export function AssessmentFormDialog({
 
         <form noValidate onSubmit={handleSubmit} className='space-y-4'>
           {formError && (
-            <p
+            <div
               role='alert'
-              className='rounded-md border border-destructive/25 bg-destructive/[0.06] px-3 py-2 text-xs text-destructive'
+              className='flex items-center gap-2 rounded-md border border-destructive/25 bg-destructive/[0.06] px-3 py-2 text-xs font-medium text-destructive'
             >
-              {formError}
-            </p>
+              <AlertCircleIcon
+                aria-hidden='true'
+                className='size-3.5 shrink-0'
+              />
+              <span>{formError}</span>
+            </div>
           )}
 
-          <div className='grid gap-4 sm:grid-cols-2'>
+          <div className='grid gap-3.5 sm:grid-cols-2'>
             <div className='space-y-1.5 sm:col-span-2'>
               <Label htmlFor={`${formId}-vendorId`}>Vendor</Label>
-              <select
+              <Select
                 {...fieldProps('vendorId')}
                 autoFocus
-                className={SELECT_CLASS}
                 value={values.vendorId}
                 onChange={(event) => setValue('vendorId', event.target.value)}
               >
@@ -151,7 +153,7 @@ export function AssessmentFormDialog({
                     {vendor.name}
                   </option>
                 ))}
-              </select>
+              </Select>
               {errors.vendorId && (
                 <p
                   id={errorId(formId, 'vendorId')}
@@ -184,9 +186,8 @@ export function AssessmentFormDialog({
 
             <div className='space-y-1.5'>
               <Label htmlFor={`${formId}-status`}>Review status</Label>
-              <select
+              <Select
                 {...fieldProps('status')}
-                className={SELECT_CLASS}
                 value={values.status}
                 onChange={(event) => setValue('status', event.target.value)}
               >
@@ -195,7 +196,7 @@ export function AssessmentFormDialog({
                     {ASSESSMENT_STATUS_LABELS[status]}
                   </option>
                 ))}
-              </select>
+              </Select>
               {errors.status && (
                 <p
                   id={errorId(formId, 'status')}
