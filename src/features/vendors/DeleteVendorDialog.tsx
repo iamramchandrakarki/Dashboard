@@ -1,3 +1,4 @@
+import { AlertTriangleIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -47,15 +48,24 @@ export function DeleteVendorDialog({
         <DialogHeader>
           <DialogTitle>Delete vendor?</DialogTitle>
           <DialogDescription>
-            This permanently removes <strong className='break-words text-foreground'>{vendor.name}</strong>{' '}
+            This permanently removes{' '}
+            <strong className='break-words text-foreground'>
+              {vendor.name}
+            </strong>{' '}
             from this browser. It cannot be undone.
           </DialogDescription>
         </DialogHeader>
 
-        <div className='rounded-lg border border-destructive/25 bg-destructive/[0.06] p-3 text-xs leading-5 text-muted-foreground'>
-          {assessmentCount === 0
-            ? 'No assessments are linked to this vendor.'
-            : `${assessmentCount} linked ${assessmentCount === 1 ? 'assessment will' : 'assessments will'} also be deleted to keep the register consistent.`}
+        <div className='flex items-start gap-2.5 rounded-md border border-destructive/25 bg-destructive/[0.06] p-3 text-xs leading-5 text-muted-foreground'>
+          <AlertTriangleIcon
+            aria-hidden='true'
+            className='mt-0.5 size-4 shrink-0 text-destructive'
+          />
+          <p>
+            {assessmentCount === 0
+              ? 'No assessments are linked to this vendor.'
+              : `${assessmentCount} linked ${assessmentCount === 1 ? 'assessment will' : 'assessments will'} also be deleted to keep the register consistent.`}
+          </p>
         </div>
 
         <DialogFooter>

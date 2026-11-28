@@ -24,8 +24,8 @@ const TONE_DOT: Record<MetricTone, string> = {
 
 const TONE_VALUE: Record<MetricTone, string> = {
   default: 'text-foreground',
-  warning: 'text-amber-700 dark:text-amber-300',
-  danger: 'text-orange-700 dark:text-orange-300',
+  warning: 'text-amber-800 dark:text-amber-300',
+  danger: 'text-orange-800 dark:text-orange-300',
 };
 
 export function MetricStrip({ metrics }: { metrics: readonly Metric[] }) {
@@ -53,7 +53,7 @@ export function MetricStrip({ metrics }: { metrics: readonly Metric[] }) {
                 'col-span-2 md:col-span-3 lg:col-span-1',
             )}
           >
-            <dt className='flex items-center justify-between gap-1.5 text-xs font-medium text-muted-foreground'>
+            <dt className='flex items-start justify-between gap-1.5 text-xs font-medium leading-4 text-muted-foreground'>
               <span className='flex min-w-0 items-center gap-1.5'>
                 {tone !== 'default' && (
                   <span
@@ -61,7 +61,7 @@ export function MetricStrip({ metrics }: { metrics: readonly Metric[] }) {
                     className={cn('size-1.5 shrink-0 rounded-full', TONE_DOT[tone])}
                   />
                 )}
-                <span className='truncate'>{metric.label}</span>
+                <span>{metric.label}</span>
               </span>
               {metric.tooltip && (
                 <Tooltip>

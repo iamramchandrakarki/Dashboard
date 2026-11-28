@@ -31,8 +31,8 @@ export function Logo({ compact = false, className }: LogoProps) {
           <span className='truncate text-[13px] font-semibold tracking-[-0.015em] text-foreground'>
             Vendor Risk
           </span>{' '}
-          <span className='mt-0.5 text-[10px] font-medium tracking-[0.04em] text-muted-foreground'>
-            Security Console
+          <span className='mt-0.5 text-[10px] font-medium tracking-[0.06em] text-muted-foreground'>
+            Console
           </span>
         </span>
       )}

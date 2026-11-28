@@ -117,7 +117,7 @@
   --secondary: oklch(0.235 0.014 258);
   --secondary-foreground: oklch(0.955 0.006 250);
   --muted: oklch(0.232 0.014 258);
-  --muted-foreground: oklch(0.69 0.015 254);
+  --muted-foreground: oklch(0.735 0.014 254);
   --accent: oklch(0.255 0.016 258);
   --accent-foreground: oklch(0.96 0.005 250);
   --destructive: oklch(0.66 0.19 22);
@@ -179,8 +179,8 @@
 
 @keyframes vrc-route-enter {
   from {
-    opacity: 0;
-    transform: translateY(4px);
+    opacity: 0.92;
+    transform: translateY(3px);
   }
   to {
     opacity: 1;
@@ -200,7 +200,7 @@
 }
 
 .vrc-route-enter {
-  animation: vrc-route-enter 180ms var(--ease-productive) both;
+  animation: vrc-route-enter 140ms var(--ease-productive) both;
 }
 
 .vrc-fade-in {

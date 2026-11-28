@@ -21,9 +21,11 @@ export function RegionalRiskChart({ data, animate }: RegionalRiskChartProps) {
 
   if (total === 0) {
     return (
-      <div className='grid h-[248px] place-items-center rounded-lg border border-dashed bg-muted/20 px-6 text-center'>
+      <div className='grid h-[232px] place-items-center rounded-md border border-dashed bg-muted/20 px-6 text-center'>
         <div>
-          <p className='text-sm font-medium'>No regional data</p>
+          <p className='text-[13px] font-medium text-foreground'>
+            No regional data
+          </p>
           <p className='mt-1 text-xs text-muted-foreground'>
             Restore the demonstration data from Settings to populate this chart.
           </p>
@@ -33,28 +35,37 @@ export function RegionalRiskChart({ data, animate }: RegionalRiskChartProps) {
   }
 
   return (
-    <figure
-      aria-label='Regional risk by operating region'
-      className='min-w-0'
-    >
+    <figure aria-label='Regional risk by operating region' className='min-w-0'>
       <div className='space-y-4'>
         {data.map((row) => (
-          <div key={row.region}>
+          <div key={row.region} className='group'>
             <div className='flex items-baseline justify-between gap-3'>
-              <span className='text-xs font-medium'>{row.region}</span>
-              <span className='text-[11px] text-muted-foreground'>
-                {row.total} {row.total === 1 ? 'vendor' : 'vendors'} ·{' '}
-                {row.elevated} elevated
+              <span className='text-xs font-medium text-foreground'>
+                {row.region}
+              </span>
+              <span className='text-[11px] tabular-nums text-muted-foreground'>
+                <span className='font-medium text-foreground'>{row.total}</span>{' '}
+                {row.total === 1 ? 'vendor' : 'vendors'}
+                <span className='mx-1.5 text-border'>|</span>
+                <span
+                  className={cn(
+                    row.elevated > 0 &&
+                      'font-medium text-orange-800 dark:text-orange-300',
+                  )}
+                >
+                  {row.elevated} elevated
+                </span>
               </span>
             </div>
             <div
               aria-hidden='true'
-              className='mt-2 h-3 overflow-hidden rounded-full bg-muted/70'
+              className='mt-2 h-2.5 overflow-hidden rounded-[4px] bg-muted/80'
             >
               <div
                 className={cn(
-                  'flex h-full',
-                  animate && 'transition-[width] duration-500',
+                  'flex h-full gap-[2px]',
+                  animate &&
+                    'transition-[width] duration-300 ease-[cubic-bezier(0.2,0,0,1)]',
                 )}
                 style={{ width: `${(row.total / maxTotal) * 100}%` }}
               >
@@ -65,8 +76,8 @@ export function RegionalRiskChart({ data, animate }: RegionalRiskChartProps) {
                   return (
                     <span
                       key={tier}
-                      title={`${row.region}: ${RISK_TIER_LABELS[tier]} ${count}`}
-                      className='h-full first:rounded-l-full last:rounded-r-full'
+                      title={`${row.region}: ${RISK_TIER_LABELS[tier]} (${count})`}
+                      className='h-full rounded-[2px] opacity-92 transition-opacity duration-150 group-hover:opacity-100'
                       style={{
                         backgroundColor: `var(--risk-${tier})`,
                         width: `${(count / row.total) * 100}%`,
@@ -82,25 +93,31 @@ export function RegionalRiskChart({ data, animate }: RegionalRiskChartProps) {
 
       <ul
         aria-label='Portfolio risk totals'
-        className='mt-4 grid grid-cols-2 gap-x-4 gap-y-2 border-t pt-4 text-[11px]'
+        className='mt-5 grid grid-cols-2 gap-2 border-t pt-4 text-xs sm:grid-cols-4'
       >
         {CHART_TIERS.map((tier) => {
           const count = data.reduce((sum, row) => sum + row[tier], 0);
+          const share = total > 0 ? Math.round((count / total) * 100) : 0;
 
           return (
             <li
               key={tier}
-              className='flex items-center justify-between gap-2'
+              className='flex items-center justify-between gap-2 rounded-md bg-muted/40 px-2.5 py-1.5 sm:flex-col sm:items-start sm:gap-1'
             >
-              <span className='flex items-center gap-2 text-muted-foreground'>
+              <span className='flex items-center gap-1.5 text-[11px] text-muted-foreground'>
                 <span
                   aria-hidden='true'
-                  className='size-2 rounded-sm'
+                  className='size-2 shrink-0 rounded-[2px]'
                   style={{ backgroundColor: `var(--risk-${tier})` }}
                 />
                 {RISK_TIER_LABELS[tier]}
               </span>
-              <span className='font-medium tabular-nums'>{count}</span>
+              <span className='text-xs font-semibold tabular-nums text-foreground'>
+                {count}
+                <span className='ml-1 text-[10px] font-normal text-muted-foreground'>
+                  ({share}%)
+                </span>
+              </span>
             </li>
           );
         })}

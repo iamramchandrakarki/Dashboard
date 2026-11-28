@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from 'react';
+import { AlertCircleIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -10,6 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import {
   CRITICALITY_LABELS,
@@ -38,9 +40,6 @@ type VendorFormDialogProps = {
   onClose: () => void;
   onSaved: (message: string) => void;
 };
-
-const SELECT_CLASS =
-  'border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive h-9 w-full rounded-md border bg-transparent px-3 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30';
 
 function errorId(formId: string, field: keyof VendorFormValues) {
   return `${formId}-${field}-error`;
@@ -114,21 +113,18 @@ export function VendorFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form
-          noValidate
-          onSubmit={handleSubmit}
-          className='space-y-4'
-        >
+        <form noValidate onSubmit={handleSubmit} className='space-y-4'>
           {formError && (
-            <p
+            <div
               role='alert'
-              className='rounded-md border border-destructive/25 bg-destructive/[0.06] px-3 py-2 text-xs text-destructive'
+              className='flex items-center gap-2 rounded-md border border-destructive/25 bg-destructive/[0.06] px-3 py-2 text-xs font-medium text-destructive'
             >
-              {formError}
-            </p>
+              <AlertCircleIcon aria-hidden='true' className='size-3.5 shrink-0' />
+              <span>{formError}</span>
+            </div>
           )}
 
-          <div className='grid gap-4 sm:grid-cols-2'>
+          <div className='grid gap-3.5 sm:grid-cols-2'>
             <div className='space-y-1.5 sm:col-span-2'>
               <Label htmlFor={`${formId}-name`}>Vendor name</Label>
               <Input
@@ -139,7 +135,10 @@ export function VendorFormDialog({
                 placeholder='e.g. Aster Cloud'
               />
               {errors.name && (
-                <p id={errorId(formId, 'name')} className='text-[11px] text-destructive'>
+                <p
+                  id={errorId(formId, 'name')}
+                  className='text-[11px] text-destructive'
+                >
                   {errors.name}
                 </p>
               )}
@@ -155,7 +154,10 @@ export function VendorFormDialog({
                 inputMode='url'
               />
               {errors.website && (
-                <p id={errorId(formId, 'website')} className='text-[11px] text-destructive'>
+                <p
+                  id={errorId(formId, 'website')}
+                  className='text-[11px] text-destructive'
+                >
                   {errors.website}
                 </p>
               )}
@@ -163,9 +165,8 @@ export function VendorFormDialog({
 
             <div className='space-y-1.5'>
               <Label htmlFor={`${formId}-category`}>Category</Label>
-              <select
+              <Select
                 {...fieldProps('category')}
-                className={SELECT_CLASS}
                 value={values.category}
                 onChange={(event) => setValue('category', event.target.value)}
               >
@@ -175,9 +176,12 @@ export function VendorFormDialog({
                     {category}
                   </option>
                 ))}
-              </select>
+              </Select>
               {errors.category && (
-                <p id={errorId(formId, 'category')} className='text-[11px] text-destructive'>
+                <p
+                  id={errorId(formId, 'category')}
+                  className='text-[11px] text-destructive'
+                >
                   {errors.category}
                 </p>
               )}
@@ -185,9 +189,8 @@ export function VendorFormDialog({
 
             <div className='space-y-1.5'>
               <Label htmlFor={`${formId}-region`}>Region</Label>
-              <select
+              <Select
                 {...fieldProps('region')}
-                className={SELECT_CLASS}
                 value={values.region}
                 onChange={(event) => setValue('region', event.target.value)}
               >
@@ -197,9 +200,12 @@ export function VendorFormDialog({
                     {region}
                   </option>
                 ))}
-              </select>
+              </Select>
               {errors.region && (
-                <p id={errorId(formId, 'region')} className='text-[11px] text-destructive'>
+                <p
+                  id={errorId(formId, 'region')}
+                  className='text-[11px] text-destructive'
+                >
                   {errors.region}
                 </p>
               )}
@@ -207,11 +213,12 @@ export function VendorFormDialog({
 
             <div className='space-y-1.5'>
               <Label htmlFor={`${formId}-criticality`}>Criticality</Label>
-              <select
+              <Select
                 {...fieldProps('criticality')}
-                className={SELECT_CLASS}
                 value={values.criticality}
-                onChange={(event) => setValue('criticality', event.target.value)}
+                onChange={(event) =>
+                  setValue('criticality', event.target.value)
+                }
               >
                 <option value=''>Select a tier</option>
                 {CRITICALITY_TIERS.map((tier) => (
@@ -219,9 +226,12 @@ export function VendorFormDialog({
                     {CRITICALITY_LABELS[tier]}
                   </option>
                 ))}
-              </select>
+              </Select>
               {errors.criticality && (
-                <p id={errorId(formId, 'criticality')} className='text-[11px] text-destructive'>
+                <p
+                  id={errorId(formId, 'criticality')}
+                  className='text-[11px] text-destructive'
+                >
                   {errors.criticality}
                 </p>
               )}
@@ -229,9 +239,8 @@ export function VendorFormDialog({
 
             <div className='space-y-1.5'>
               <Label htmlFor={`${formId}-dataAccess`}>Data access</Label>
-              <select
+              <Select
                 {...fieldProps('dataAccess')}
-                className={SELECT_CLASS}
                 value={values.dataAccess}
                 onChange={(event) => setValue('dataAccess', event.target.value)}
               >
@@ -241,9 +250,12 @@ export function VendorFormDialog({
                     {DATA_ACCESS_LABELS[level]}
                   </option>
                 ))}
-              </select>
+              </Select>
               {errors.dataAccess && (
-                <p id={errorId(formId, 'dataAccess')} className='text-[11px] text-destructive'>
+                <p
+                  id={errorId(formId, 'dataAccess')}
+                  className='text-[11px] text-destructive'
+                >
                   {errors.dataAccess}
                 </p>
               )}
@@ -251,9 +263,8 @@ export function VendorFormDialog({
 
             <div className='space-y-1.5'>
               <Label htmlFor={`${formId}-status`}>Status</Label>
-              <select
+              <Select
                 {...fieldProps('status')}
-                className={SELECT_CLASS}
                 value={values.status}
                 onChange={(event) => setValue('status', event.target.value)}
               >
@@ -262,9 +273,12 @@ export function VendorFormDialog({
                     {VENDOR_STATUS_LABELS[status]}
                   </option>
                 ))}
-              </select>
+              </Select>
               {errors.status && (
-                <p id={errorId(formId, 'status')} className='text-[11px] text-destructive'>
+                <p
+                  id={errorId(formId, 'status')}
+                  className='text-[11px] text-destructive'
+                >
                   {errors.status}
                 </p>
               )}
@@ -293,7 +307,7 @@ export function VendorFormDialog({
               {hasAssessments ? (
                 <p
                   id={`${formId}-rating-note`}
-                  className='text-[11px] text-muted-foreground'
+                  className='text-[11px] leading-4 text-muted-foreground'
                 >
                   Set by the latest completed or follow-up assessment. Edit the
                   assessment history to change it.
@@ -315,10 +329,15 @@ export function VendorFormDialog({
               <Input
                 {...fieldProps('contactName')}
                 value={values.contactName}
-                onChange={(event) => setValue('contactName', event.target.value)}
+                onChange={(event) =>
+                  setValue('contactName', event.target.value)
+                }
               />
               {errors.contactName && (
-                <p id={errorId(formId, 'contactName')} className='text-[11px] text-destructive'>
+                <p
+                  id={errorId(formId, 'contactName')}
+                  className='text-[11px] text-destructive'
+                >
                   {errors.contactName}
                 </p>
               )}
@@ -330,10 +349,15 @@ export function VendorFormDialog({
                 {...fieldProps('contactEmail')}
                 type='email'
                 value={values.contactEmail}
-                onChange={(event) => setValue('contactEmail', event.target.value)}
+                onChange={(event) =>
+                  setValue('contactEmail', event.target.value)
+                }
               />
               {errors.contactEmail && (
-                <p id={errorId(formId, 'contactEmail')} className='text-[11px] text-destructive'>
+                <p
+                  id={errorId(formId, 'contactEmail')}
+                  className='text-[11px] text-destructive'
+                >
                   {errors.contactEmail}
                 </p>
               )}
@@ -350,7 +374,10 @@ export function VendorFormDialog({
               placeholder='Monitoring context, contract scope or review notes.'
             />
             {errors.notes && (
-              <p id={errorId(formId, 'notes')} className='text-[11px] text-destructive'>
+              <p
+                id={errorId(formId, 'notes')}
+                className='text-[11px] text-destructive'
+              >
                 {errors.notes}
               </p>
             )}
