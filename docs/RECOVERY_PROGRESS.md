@@ -6,6 +6,7 @@
 **Branch:** `feat/dashboard-recovery` (created from `main`, local only)
 **Baseline commit:** `de6a523`
 **Audit date:** 2026-11-28
+**Documentation commits:** `5991444` (audit log), `07d2873` (recovery plan)
 
 ## Phase 1 checklist
 
