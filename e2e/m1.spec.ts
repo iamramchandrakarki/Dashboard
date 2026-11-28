@@ -46,7 +46,7 @@ test('direct routes resolve and unknown routes show the not-found page', async (
 
   await page.goto('/settings');
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-  await expect(page.getByText('Saved locally')).toBeVisible();
+  await expect(page.getByText('Saved locally', { exact: true })).toBeVisible();
 
   if (capture) {
     await page.screenshot({ path: 'docs/screenshots/settings-desktop.png', fullPage: true });
@@ -94,7 +94,9 @@ test('data reset requires inline confirmation', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Reset demonstration data' }).click();
   await page.getByRole('button', { name: 'Yes, reset data' }).click();
-  await expect(page.getByRole('status')).toContainText('Demonstration data restored');
+  await expect(page.getByRole('status')).toContainText(
+    'Demonstration data and workspace preferences were restored.',
+  );
 });
 
 for (const width of [375, 768, 1024, 1440]) {
