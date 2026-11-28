@@ -4,6 +4,7 @@ import {
   type AssessmentStatus,
   type Vendor,
 } from '@/data/types';
+import { isValidIsoDate } from '@/lib/dates';
 
 export type AssessmentFormValues = {
   vendorId: string;
@@ -30,15 +31,6 @@ export type AssessmentFormErrors = Partial<
 export type AssessmentValidation =
   | { ok: true; draft: AssessmentDraft }
   | { ok: false; errors: AssessmentFormErrors };
-
-function isValidDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return (
-    !Number.isNaN(date.getTime()) &&
-    date.toISOString().slice(0, 10) === value
-  );
-}
 
 function collapseWhitespace(value: string): string {
   return value.trim().replace(/\s+/g, ' ');
@@ -89,7 +81,7 @@ export function validateAssessmentForm(
     errors.vendorId = 'Select an existing vendor.';
   }
 
-  if (!isValidDate(assessedAt) || assessedAt < '2000-01-01' || assessedAt > '2100-12-31') {
+  if (!isValidIsoDate(assessedAt) || assessedAt < '2000-01-01' || assessedAt > '2100-12-31') {
     errors.assessedAt = 'Enter a valid review date between 2000 and 2100.';
   } else if (status !== 'scheduled' && assessedAt > today) {
     errors.assessedAt = 'Completed and follow-up reviews cannot be dated in the future.';
