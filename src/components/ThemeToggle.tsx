@@ -25,17 +25,19 @@ export function ThemeToggle() {
       <DropdownMenuTrigger asChild>
         <Button
           variant='ghost'
-          size='icon'
-          className='relative size-9'
+          size='icon-sm'
+          className='relative text-muted-foreground hover:text-foreground'
           aria-label='Change color theme'
         >
-          <SunIcon className='size-4 scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90' />
-          <MoonIcon className='absolute size-4 scale-0 -rotate-90 transition-all dark:scale-100 dark:rotate-0' />
+          <SunIcon className='size-4 scale-100 rotate-0 transition-transform duration-150 dark:scale-0 dark:-rotate-90' />
+          <MoonIcon className='absolute size-4 scale-0 -rotate-90 transition-transform duration-150 dark:scale-100 dark:rotate-0' />
         </Button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align='end' className='w-44'>
-        <DropdownMenuLabel>Appearance</DropdownMenuLabel>
+      <DropdownMenuContent align='end' className='w-40'>
+        <DropdownMenuLabel className='text-[11px] font-medium text-muted-foreground'>
+          Appearance
+        </DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={theme}
           onValueChange={(value) => {
@@ -43,8 +45,12 @@ export function ThemeToggle() {
           }}
         >
           {OPTIONS.map((option) => (
-            <DropdownMenuRadioItem key={option.value} value={option.value}>
-              <option.Icon />
+            <DropdownMenuRadioItem
+              key={option.value}
+              value={option.value}
+              className='text-[13px]'
+            >
+              <option.Icon className='size-3.5' />
               <span>{option.label}</span>
             </DropdownMenuRadioItem>
           ))}

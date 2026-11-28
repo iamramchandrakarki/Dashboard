@@ -17,14 +17,21 @@ const PAGE_TITLES: Record<string, string> = {
 
 function RouteLoading() {
   return (
-    <div className='space-y-6' role='status' aria-busy='true' aria-label='Loading page'>
-      <div className='h-8 w-52 animate-pulse rounded-md bg-muted' />
-      <div className='h-4 w-full max-w-xl animate-pulse rounded bg-muted' />
-      <div className='grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border xl:grid-cols-4'>
+    <div
+      className='space-y-5'
+      role='status'
+      aria-busy='true'
+      aria-label='Loading page'
+    >
+      <div className='space-y-2'>
+        <div className='h-7 w-48 animate-pulse rounded-md bg-muted' />
+        <div className='h-4 w-full max-w-lg animate-pulse rounded bg-muted' />
+      </div>
+      <div className='grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border xl:grid-cols-4'>
         {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} className='h-28 bg-card p-5'>
+          <div key={index} className='h-24 bg-card p-4'>
             <div className='h-3 w-24 animate-pulse rounded bg-muted' />
-            <div className='mt-4 h-7 w-16 animate-pulse rounded bg-muted' />
+            <div className='mt-3.5 h-6 w-14 animate-pulse rounded bg-muted' />
           </div>
         ))}
       </div>
@@ -52,7 +59,7 @@ export function AppLayout() {
       ? vendor.name
       : vendorId
         ? 'Vendor not found'
-        : PAGE_TITLES[normalized] ?? 'Page not found';
+        : (PAGE_TITLES[normalized] ?? 'Page not found');
     document.title = `${pageTitle} · Vendor Risk Console`;
     window.scrollTo(0, 0);
 
@@ -65,7 +72,7 @@ export function AppLayout() {
     <SidebarProvider defaultOpen>
       <a
         href='#main-content'
-        className='sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-ring'
+        className='sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-ring'
       >
         Skip to content
       </a>
@@ -80,13 +87,15 @@ export function AppLayout() {
           tabIndex={-1}
           className='min-w-0 flex-1 outline-none'
         >
-          <div className='mx-auto w-full max-w-[1440px] px-4 py-6 md:px-8 md:py-8'>
-            <div className='mb-5 space-y-3'>
+          <div className='mx-auto w-full max-w-[1400px] px-4 py-5 md:px-8 md:py-6'>
+            <div className='mb-5 space-y-2.5'>
               <DemoNotice />
               <StorageNotice />
             </div>
             <Suspense fallback={<RouteLoading />}>
-              <Outlet />
+              <div key={pathname} className='vrc-route-enter'>
+                <Outlet />
+              </div>
             </Suspense>
           </div>
         </main>

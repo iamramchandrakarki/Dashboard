@@ -3,22 +3,27 @@ import type { AssessmentStatus, VendorStatus } from '@/data/types';
 import { cn } from '@/lib/utils';
 
 const VENDOR_STYLES: Record<VendorStatus, string> = {
-  active: 'border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/20 dark:text-emerald-300',
-  'under-review': 'border-amber-600/25 bg-amber-500/10 text-amber-700 dark:border-amber-400/25 dark:text-amber-300',
-  inactive: 'border-border bg-muted text-muted-foreground',
+  active:
+    'border-emerald-700/20 bg-emerald-600/[0.08] text-emerald-800 dark:border-emerald-400/25 dark:bg-emerald-400/[0.1] dark:text-emerald-300',
+  'under-review':
+    'border-amber-700/25 bg-amber-500/[0.1] text-amber-800 dark:border-amber-400/25 dark:bg-amber-400/[0.1] dark:text-amber-300',
+  inactive: 'border-border bg-muted/80 text-muted-foreground',
 };
 
 const ASSESSMENT_STYLES: Record<AssessmentStatus, string> = {
-  completed: 'border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/20 dark:text-emerald-300',
-  'follow-up': 'border-amber-600/25 bg-amber-500/10 text-amber-700 dark:border-amber-400/25 dark:text-amber-300',
-  scheduled: 'border-sky-600/20 bg-sky-500/10 text-sky-700 dark:border-sky-400/20 dark:text-sky-300',
+  completed:
+    'border-emerald-700/20 bg-emerald-600/[0.08] text-emerald-800 dark:border-emerald-400/25 dark:bg-emerald-400/[0.1] dark:text-emerald-300',
+  'follow-up':
+    'border-amber-700/25 bg-amber-500/[0.1] text-amber-800 dark:border-amber-400/25 dark:bg-amber-400/[0.1] dark:text-amber-300',
+  scheduled:
+    'border-sky-700/20 bg-sky-600/[0.08] text-sky-800 dark:border-sky-400/25 dark:bg-sky-400/[0.1] dark:text-sky-300',
 };
 
 export function VendorStatusBadge({ status }: { status: VendorStatus }) {
   return (
     <span
       className={cn(
-        'inline-flex w-fit items-center rounded-md border px-2 py-1 text-[11px] font-medium leading-none',
+        'inline-flex w-fit shrink-0 items-center rounded-[5px] border px-2 py-1 text-[11px] font-medium leading-none',
         VENDOR_STYLES[status],
       )}
     >
@@ -27,11 +32,15 @@ export function VendorStatusBadge({ status }: { status: VendorStatus }) {
   );
 }
 
-export function AssessmentStatusBadge({ status }: { status: AssessmentStatus }) {
+export function AssessmentStatusBadge({
+  status,
+}: {
+  status: AssessmentStatus;
+}) {
   return (
     <span
       className={cn(
-        'inline-flex w-fit items-center rounded-md border px-2 py-1 text-[11px] font-medium leading-none',
+        'inline-flex w-fit shrink-0 items-center rounded-[5px] border px-2 py-1 text-[11px] font-medium leading-none',
         ASSESSMENT_STYLES[status],
       )}
     >

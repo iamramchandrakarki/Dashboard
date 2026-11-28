@@ -4,15 +4,17 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans:
+    'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', sans-serif;
+  --font-mono:
+    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
+  --radius-xl: calc(var(--radius) + 2px);
+  --radius-2xl: calc(var(--radius) + 6px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -48,79 +50,104 @@
 
 :root {
   --radius: 0.5rem;
-  --background: oklch(0.985 0.002 247);
-  --foreground: oklch(0.185 0.012 255);
+  --ease-productive: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Architectural cool-slate light surface hierarchy */
+  --background: oklch(0.974 0.004 252);
+  --foreground: oklch(0.175 0.018 258);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.185 0.012 255);
+  --card-foreground: oklch(0.175 0.018 258);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.185 0.012 255);
-  --primary: oklch(0.49 0.17 260);
-  --primary-foreground: oklch(0.985 0.004 250);
-  --secondary: oklch(0.962 0.004 250);
-  --secondary-foreground: oklch(0.21 0.012 255);
-  --muted: oklch(0.962 0.004 250);
-  --muted-foreground: oklch(0.515 0.018 255);
-  --accent: oklch(0.955 0.009 255);
-  --accent-foreground: oklch(0.21 0.012 255);
-  --destructive: oklch(0.58 0.22 27);
-  --border: oklch(0.905 0.006 255);
-  --input: oklch(0.905 0.006 255);
-  --ring: oklch(0.49 0.17 260);
-  --chart-1: oklch(0.72 0.14 250);
-  --chart-2: oklch(0.62 0.17 258);
-  --chart-3: oklch(0.53 0.19 262);
-  --chart-4: oklch(0.45 0.17 265);
-  --chart-5: oklch(0.38 0.13 268);
-  --risk-critical: oklch(0.64 0.22 22);
-  --risk-high: oklch(0.7 0.19 50);
-  --risk-medium: oklch(0.78 0.16 85);
-  --risk-low: oklch(0.7 0.15 162);
-  --sidebar: oklch(0.972 0.003 250);
-  --sidebar-foreground: oklch(0.185 0.012 255);
-  --sidebar-primary: oklch(0.49 0.17 260);
-  --sidebar-primary-foreground: oklch(0.985 0.004 250);
-  --sidebar-accent: oklch(0.94 0.009 255);
-  --sidebar-accent-foreground: oklch(0.185 0.012 255);
-  --sidebar-border: oklch(0.905 0.006 255);
-  --sidebar-ring: oklch(0.49 0.17 260);
+  --popover-foreground: oklch(0.175 0.018 258);
+
+  /* Deep enterprise cobalt accent (WCAG AA+ on white & light tints) */
+  --primary: oklch(0.45 0.145 255);
+  --primary-foreground: oklch(0.99 0.003 250);
+
+  --secondary: oklch(0.955 0.006 252);
+  --secondary-foreground: oklch(0.21 0.016 258);
+  --muted: oklch(0.952 0.006 252);
+  --muted-foreground: oklch(0.465 0.018 256);
+  --accent: oklch(0.948 0.01 254);
+  --accent-foreground: oklch(0.18 0.018 258);
+  --destructive: oklch(0.55 0.21 24);
+
+  --border: oklch(0.892 0.009 252);
+  --input: oklch(0.875 0.01 252);
+  --ring: oklch(0.45 0.145 255);
+
+  /* Data & semantic risk palette */
+  --chart-1: oklch(0.70 0.13 248);
+  --chart-2: oklch(0.60 0.15 253);
+  --chart-3: oklch(0.49 0.155 256);
+  --chart-4: oklch(0.42 0.14 260);
+  --chart-5: oklch(0.35 0.11 264);
+
+  --risk-critical: oklch(0.57 0.21 20);
+  --risk-high: oklch(0.63 0.18 44);
+  --risk-medium: oklch(0.72 0.155 80);
+  --risk-low: oklch(0.59 0.145 162);
+
+  /* Navigation rail surface */
+  --sidebar: oklch(0.988 0.003 252);
+  --sidebar-foreground: oklch(0.24 0.016 258);
+  --sidebar-primary: oklch(0.45 0.145 255);
+  --sidebar-primary-foreground: oklch(0.99 0.003 250);
+  --sidebar-accent: oklch(0.942 0.014 254);
+  --sidebar-accent-foreground: oklch(0.175 0.018 258);
+  --sidebar-border: oklch(0.898 0.009 252);
+  --sidebar-ring: oklch(0.45 0.145 255);
+
+  --surface-shadow: 0 1px 2px oklch(0.18 0.02 258 / 4%);
 }
 
 .dark {
-  --background: oklch(0.16 0.007 260);
-  --foreground: oklch(0.965 0.004 250);
-  --card: oklch(0.205 0.009 260);
-  --card-foreground: oklch(0.965 0.004 250);
-  --popover: oklch(0.205 0.009 260);
-  --popover-foreground: oklch(0.965 0.004 250);
-  --primary: oklch(0.68 0.14 255);
-  --primary-foreground: oklch(0.16 0.007 260);
-  --secondary: oklch(0.25 0.012 260);
-  --secondary-foreground: oklch(0.965 0.004 250);
-  --muted: oklch(0.25 0.012 260);
-  --muted-foreground: oklch(0.71 0.016 255);
-  --accent: oklch(0.27 0.014 260);
-  --accent-foreground: oklch(0.965 0.004 250);
-  --destructive: oklch(0.7 0.18 22);
-  --border: oklch(1 0 0 / 11%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.68 0.14 255);
-  --chart-1: oklch(0.78 0.13 250);
-  --chart-2: oklch(0.7 0.15 256);
-  --chart-3: oklch(0.62 0.17 260);
-  --chart-4: oklch(0.55 0.17 264);
-  --chart-5: oklch(0.48 0.14 268);
-  --risk-critical: oklch(0.7 0.2 22);
-  --risk-high: oklch(0.76 0.17 55);
-  --risk-medium: oklch(0.82 0.15 88);
-  --risk-low: oklch(0.75 0.15 162);
-  --sidebar: oklch(0.18 0.008 260);
-  --sidebar-foreground: oklch(0.965 0.004 250);
-  --sidebar-primary: oklch(0.68 0.14 255);
-  --sidebar-primary-foreground: oklch(0.16 0.007 260);
-  --sidebar-accent: oklch(0.26 0.014 260);
-  --sidebar-accent-foreground: oklch(0.965 0.004 250);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.68 0.14 255);
+  /* Obsidian-slate dark hierarchy with crisp tonal separation */
+  --background: oklch(0.145 0.012 258);
+  --foreground: oklch(0.955 0.006 250);
+  --card: oklch(0.186 0.013 258);
+  --card-foreground: oklch(0.955 0.006 250);
+  --popover: oklch(0.205 0.014 258);
+  --popover-foreground: oklch(0.955 0.006 250);
+
+  /* Luminous steel-cobalt accent (WCAG AA+ with dark ink) */
+  --primary: oklch(0.69 0.14 250);
+  --primary-foreground: oklch(0.145 0.012 258);
+
+  --secondary: oklch(0.235 0.014 258);
+  --secondary-foreground: oklch(0.955 0.006 250);
+  --muted: oklch(0.232 0.014 258);
+  --muted-foreground: oklch(0.69 0.015 254);
+  --accent: oklch(0.255 0.016 258);
+  --accent-foreground: oklch(0.96 0.005 250);
+  --destructive: oklch(0.66 0.19 22);
+
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.69 0.14 250);
+
+  --chart-1: oklch(0.76 0.12 248);
+  --chart-2: oklch(0.69 0.14 252);
+  --chart-3: oklch(0.63 0.15 256);
+  --chart-4: oklch(0.54 0.14 260);
+  --chart-5: oklch(0.46 0.12 264);
+
+  --risk-critical: oklch(0.68 0.19 21);
+  --risk-high: oklch(0.74 0.165 48);
+  --risk-medium: oklch(0.81 0.145 85);
+  --risk-low: oklch(0.72 0.14 162);
+
+  --sidebar: oklch(0.164 0.012 258);
+  --sidebar-foreground: oklch(0.88 0.008 254);
+  --sidebar-primary: oklch(0.69 0.14 250);
+  --sidebar-primary-foreground: oklch(0.145 0.012 258);
+  --sidebar-accent: oklch(0.242 0.017 258);
+  --sidebar-accent-foreground: oklch(0.97 0.004 250);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: oklch(0.69 0.14 250);
+
+  --surface-shadow:
+    0 1px 2px oklch(0 0 0 / 28%), inset 0 1px 0 oklch(1 0 0 / 4%);
 }
 
 @layer base {
@@ -134,6 +161,7 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
 
   #root {
@@ -145,10 +173,44 @@
   }
 }
 
+.vrc-surface {
+  box-shadow: var(--surface-shadow);
+}
+
+@keyframes vrc-route-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes vrc-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.vrc-route-enter {
+  animation: vrc-route-enter 180ms var(--ease-productive) both;
+}
+
+.vrc-fade-in {
+  animation: vrc-fade-in 150ms var(--ease-productive) both;
+}
+
 :root[data-density='compact'] table th,
 :root[data-density='compact'] table td {
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -159,5 +221,10 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .vrc-route-enter,
+  .vrc-fade-in {
+    animation: none !important;
   }
 }
