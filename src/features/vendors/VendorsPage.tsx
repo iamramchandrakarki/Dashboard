@@ -1,127 +1,463 @@
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronLeftIcon,
+  ChevronRightIcon, PencilIcon, PlusIcon, SearchIcon, Trash2Icon, XIcon,
+} from 'lucide-react';
 import { PageHeader } from '@/components/Page';
 import { RiskBadge } from '@/components/RiskBadge';
 import { VendorStatusBadge } from '@/components/StatusBadge';
-import { CRITICALITY_LABELS } from '@/data/types';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  CRITICALITY_LABELS, CRITICALITY_TIERS, REGIONS, VENDOR_STATUSES,
+  VENDOR_STATUS_LABELS, type PageSize, type Vendor,
+} from '@/data/types';
+import { RISK_TIER_LABELS, RISK_TIERS } from '@/lib/risk';
+import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/app-context';
-import { selectVendorsByRisk } from '@/store/selectors';
+import { DeleteVendorDialog } from './DeleteVendorDialog';
+import { VendorFormDialog } from './VendorFormDialog';
+import {
+  countActiveVendorFilters, defaultSortDirection, filterAndSortVendors,
+  paginateVendors, readVendorDirectoryQuery, writeVendorDirectoryQuery,
+  type VendorDirectoryQuery, type VendorSortField,
+} from './vendor-directory';
 
-const CRITICALITY_SHORT: Record<string, string> = {
-  'tier-1': 'Tier 1',
-  'tier-2': 'Tier 2',
-  'tier-3': 'Tier 3',
-};
+const SELECT_CLASS =
+  'border-input focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border bg-background px-3 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:ring-[3px] dark:bg-input/30';
+
+type FormState =
+  | { mode: 'create' }
+  | { mode: 'edit'; vendor: Vendor }
+  | null;
+
+function parseOption<T extends string>(
+  options: readonly T[],
+  value: string,
+): T | 'all' {
+  return options.find((option) => option === value) ?? 'all';
+}
+
+function SortableHeader({
+  field,
+  label,
+  query,
+  onSort,
+  align = 'left',
+}: {
+  field: VendorSortField;
+  label: string;
+  query: VendorDirectoryQuery;
+  onSort: (field: VendorSortField) => void;
+  align?: 'left' | 'right';
+}) {
+  const active = query.sort === field;
+  const Icon = active
+    ? query.direction === 'asc'
+      ? ArrowUpIcon
+      : ArrowDownIcon
+    : ArrowUpDownIcon;
+
+  return (
+    <th
+      scope='col'
+      aria-sort={active ? (query.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
+      className={cn('px-4 py-3 font-medium first:pl-5', align === 'right' && 'text-right')}
+    >
+      <button
+        type='button'
+        onClick={() => onSort(field)}
+        className={cn(
+          'inline-flex items-center gap-1 rounded-sm text-[10px] uppercase tracking-[0.12em] transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          active && 'text-foreground',
+          align === 'right' && 'justify-end',
+        )}
+      >
+        <span>{label}</span>
+        <Icon aria-hidden='true' className='size-3' />
+      </button>
+    </th>
+  );
+}
+
+function FilterSelect({
+  id,
+  label,
+  value,
+  onChange,
+  children,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className='space-y-1.5'>
+      <Label htmlFor={id}>{label}</Label>
+      <select
+        id={id}
+        className={SELECT_CLASS}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {children}
+      </select>
+    </div>
+  );
+}
 
 export default function VendorsPage() {
   const { state } = useAppStore();
-  const vendors = selectVendorsByRisk(state.vendors);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const query = readVendorDirectoryQuery(searchParams, state.preferences.pageSize);
+  const filtered = filterAndSortVendors(state.vendors, query);
+  const pagination = paginateVendors(filtered, query.page, query.pageSize);
+  const activeFilters = countActiveVendorFilters(query);
+  const [formState, setFormState] = useState<FormState>(null);
+  const [deleteVendor, setDeleteVendor] = useState<Vendor | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const updateQuery = (
+    patch: Partial<VendorDirectoryQuery>,
+    options: { replace?: boolean } = {},
+  ) => {
+    setSearchParams(
+      writeVendorDirectoryQuery(searchParams, patch, state.preferences.pageSize),
+      { replace: options.replace ?? false },
+    );
+  };
+  const setFilter = (patch: Partial<VendorDirectoryQuery>) =>
+    updateQuery({ ...patch, page: 1 });
+  const handleSort = (field: VendorSortField) => {
+    const direction =
+      query.sort === field
+        ? query.direction === 'asc' ? 'desc' : 'asc'
+        : defaultSortDirection(field);
+    updateQuery({ sort: field, direction, page: 1 });
+  };
+  const clearFilters = () =>
+    setFilter({ query: '', risk: 'all', region: 'all', status: 'all', criticality: 'all' });
 
   return (
     <div className='space-y-6'>
       <PageHeader
         eyebrow='Portfolio'
         title='Vendors'
-        description='The monitored vendor portfolio, ranked by simulated risk exposure. Ratings are demonstration values, not live assessments.'
+        description='Search, filter and manage the vendor portfolio. Risk scores and ratings are simulated demonstration values.'
+        actions={
+          <Button type='button' size='sm' onClick={() => setFormState({ mode: 'create' })}>
+            <PlusIcon />
+            <span>Add vendor</span>
+          </Button>
+        }
       />
 
-      <div className='flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between'>
-        <p className='text-xs text-muted-foreground'>
-          <span className='font-medium text-foreground'>{vendors.length}</span>{' '}
-          {vendors.length === 1 ? 'vendor' : 'vendors'} in the demonstration portfolio
-        </p>
-        <p className='text-[11px] text-muted-foreground'>
-          Risk score combines rating, criticality and sensitive-data handling.
-        </p>
-      </div>
-
-      {vendors.length === 0 ? (
-        <div className='rounded-xl border bg-card p-8 text-center'>
-          <p className='text-sm font-medium'>No vendors in the portfolio</p>
-          <p className='mt-1 text-xs text-muted-foreground'>
-            Reset the demonstration data from Settings to restore the sample portfolio.
-          </p>
+      {feedback && (
+        <div
+          role='status'
+          className='flex items-start gap-2.5 rounded-lg border border-emerald-600/25 bg-emerald-500/[0.08] px-3.5 py-2.5 text-emerald-950 dark:border-emerald-400/25 dark:text-emerald-100'
+        >
+          <p className='flex-1 text-xs leading-5'>{feedback}</p>
+          <button
+            type='button'
+            onClick={() => setFeedback(null)}
+            className='rounded-sm p-0.5 text-emerald-800 hover:bg-emerald-500/10 focus-visible:ring-2 focus-visible:ring-emerald-600/40 dark:text-emerald-200'
+            aria-label='Dismiss vendor update'
+          >
+            <XIcon className='size-3.5' />
+          </button>
         </div>
-      ) : (
-        <>
-          <div className='hidden overflow-hidden rounded-xl border bg-card shadow-xs md:block'>
-            <div className='overflow-x-auto'>
-              <table className='w-full min-w-[760px] text-sm'>
-                <caption className='sr-only'>
-                  Vendor portfolio with criticality, rating, simulated risk tier and monitoring status.
-                </caption>
-                <thead className='border-b bg-muted/40 text-left'>
-                  <tr className='text-[10px] uppercase tracking-[0.12em] text-muted-foreground'>
-                    <th scope='col' className='px-5 py-3 font-medium'>Vendor</th>
-                    <th scope='col' className='px-4 py-3 font-medium'>Region</th>
-                    <th scope='col' className='px-4 py-3 font-medium'>Criticality</th>
-                    <th scope='col' className='px-4 py-3 text-right font-medium'>Rating</th>
-                    <th scope='col' className='px-4 py-3 font-medium'>Risk</th>
-                    <th scope='col' className='px-4 py-3 font-medium'>Status</th>
-                  </tr>
-                </thead>
-                <tbody className='divide-y'>
-                  {vendors.map((vendor) => (
-                    <tr key={vendor.id} className='transition-colors hover:bg-muted/30'>
-                      <td className='px-5 py-3.5'>
-                        <p className='font-medium'>{vendor.name}</p>
-                        <p className='text-[11px] text-muted-foreground'>{vendor.category}</p>
-                      </td>
-                      <td className='whitespace-nowrap px-4 py-3.5 text-xs text-muted-foreground'>
-                        {vendor.region}
-                      </td>
-                      <td className='whitespace-nowrap px-4 py-3.5 text-xs'>
-                        {CRITICALITY_SHORT[vendor.criticality] ?? CRITICALITY_LABELS[vendor.criticality]}
-                      </td>
-                      <td className='px-4 py-3.5 text-right text-xs font-medium tabular-nums'>
-                        {vendor.rating}
-                      </td>
-                      <td className='px-4 py-3.5'>
-                        <RiskBadge tier={vendor.riskTier} score={vendor.riskScore} />
-                      </td>
-                      <td className='px-4 py-3.5'>
-                        <VendorStatusBadge status={vendor.status} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      )}
+
+      <section aria-label='Vendor filters' className='rounded-xl border bg-card p-4 shadow-xs'>
+        <div className='grid grid-cols-2 gap-3 xl:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]'>
+          <div className='col-span-2 space-y-1.5 xl:col-span-1'>
+            <Label htmlFor='vendor-search'>Search vendors</Label>
+            <div className='relative'>
+              <SearchIcon className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground' />
+              <Input
+                id='vendor-search'
+                type='search'
+                value={query.query}
+                onChange={(event) =>
+                  updateQuery({ query: event.target.value, page: 1 }, { replace: true })
+                }
+                maxLength={100}
+                placeholder='Name, website or contact'
+                className='pl-9'
+                aria-controls='vendor-results'
+              />
             </div>
           </div>
 
-          <div className='grid gap-3 md:hidden'>
-            {vendors.map((vendor) => (
-              <article key={vendor.id} className='rounded-xl border bg-card p-4 shadow-xs'>
-                <div className='flex items-start justify-between gap-3'>
-                  <div className='min-w-0'>
-                    <h2 className='truncate text-sm font-semibold'>{vendor.name}</h2>
-                    <p className='mt-0.5 text-[11px] text-muted-foreground'>{vendor.category}</p>
-                  </div>
-                  <RiskBadge tier={vendor.riskTier} score={vendor.riskScore} />
-                </div>
-                <dl className='mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t pt-3 text-xs'>
-                  <div>
-                    <dt className='text-[10px] uppercase tracking-wide text-muted-foreground'>Region</dt>
-                    <dd className='mt-0.5'>{vendor.region}</dd>
-                  </div>
-                  <div>
-                    <dt className='text-[10px] uppercase tracking-wide text-muted-foreground'>Criticality</dt>
-                    <dd className='mt-0.5'>
-                      {CRITICALITY_SHORT[vendor.criticality] ?? CRITICALITY_LABELS[vendor.criticality]}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className='text-[10px] uppercase tracking-wide text-muted-foreground'>Rating</dt>
-                    <dd className='mt-0.5 tabular-nums'>{vendor.rating} / 100</dd>
-                  </div>
-                  <div>
-                    <dt className='text-[10px] uppercase tracking-wide text-muted-foreground'>Status</dt>
-                    <dd className='mt-1'><VendorStatusBadge status={vendor.status} /></dd>
-                  </div>
-                </dl>
-              </article>
+          <FilterSelect
+            id='vendor-risk'
+            label='Risk'
+            value={query.risk}
+            onChange={(value) => setFilter({ risk: parseOption(RISK_TIERS, value) })}
+          >
+            <option value='all'>All risk tiers</option>
+            {RISK_TIERS.map((tier) => (
+              <option key={tier} value={tier}>{RISK_TIER_LABELS[tier]}</option>
             ))}
+          </FilterSelect>
+
+          <FilterSelect
+            id='vendor-region'
+            label='Region'
+            value={query.region}
+            onChange={(value) => setFilter({ region: parseOption(REGIONS, value) })}
+          >
+            <option value='all'>All regions</option>
+            {REGIONS.map((region) => (
+              <option key={region} value={region}>{region}</option>
+            ))}
+          </FilterSelect>
+
+          <FilterSelect
+            id='vendor-status'
+            label='Status'
+            value={query.status}
+            onChange={(value) => setFilter({ status: parseOption(VENDOR_STATUSES, value) })}
+          >
+            <option value='all'>All statuses</option>
+            {VENDOR_STATUSES.map((status) => (
+              <option key={status} value={status}>{VENDOR_STATUS_LABELS[status]}</option>
+            ))}
+          </FilterSelect>
+
+          <FilterSelect
+            id='vendor-criticality'
+            label='Criticality'
+            value={query.criticality}
+            onChange={(value) => setFilter({ criticality: parseOption(CRITICALITY_TIERS, value) })}
+          >
+            <option value='all'>All tiers</option>
+            {CRITICALITY_TIERS.map((tier) => (
+              <option key={tier} value={tier}>{CRITICALITY_LABELS[tier]}</option>
+            ))}
+          </FilterSelect>
+        </div>
+
+        <div className='mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3'>
+          <p role='status' className='text-xs text-muted-foreground'>
+            <span className='font-medium text-foreground'>{filtered.length}</span>{' '}
+            {filtered.length === 1 ? 'vendor' : 'vendors'}
+            {activeFilters > 0
+              ? ` match ${activeFilters} active ${activeFilters === 1 ? 'filter' : 'filters'}`
+              : ' in the portfolio'}.
+          </p>
+          <Button type='button' variant='ghost' size='sm' onClick={clearFilters} disabled={activeFilters === 0}>
+            <XIcon />
+            Clear filters
+          </Button>
+        </div>
+      </section>
+
+      <div id='vendor-results'>
+        {state.vendors.length === 0 ? (
+          <EmptyPortfolio onAdd={() => setFormState({ mode: 'create' })} />
+        ) : filtered.length === 0 ? (
+          <div className='rounded-xl border bg-card p-8 text-center shadow-xs'>
+            <p className='text-sm font-medium'>No vendors match these filters</p>
+            <p className='mt-1 text-xs text-muted-foreground'>
+              Try a different search or clear the active filters.
+            </p>
+            <Button type='button' variant='outline' size='sm' className='mt-4' onClick={clearFilters}>
+              Clear filters
+            </Button>
           </div>
-        </>
+        ) : (
+          <>
+            <div className='hidden overflow-hidden rounded-xl border bg-card shadow-xs md:block'>
+              <div className='overflow-x-auto'>
+                <table className='w-full min-w-[900px] text-sm'>
+                  <caption className='sr-only'>
+                    Vendor portfolio with simulated risk, criticality, rating, region, status and management actions.
+                  </caption>
+                  <thead className='border-b bg-muted/40 text-left'>
+                    <tr className='text-[10px] text-muted-foreground'>
+                      <SortableHeader field='name' label='Vendor' query={query} onSort={handleSort} />
+                      <SortableHeader field='region' label='Region' query={query} onSort={handleSort} />
+                      <SortableHeader field='criticality' label='Criticality' query={query} onSort={handleSort} />
+                      <SortableHeader field='rating' label='Rating' query={query} onSort={handleSort} align='right' />
+                      <SortableHeader field='risk' label='Risk' query={query} onSort={handleSort} />
+                      <SortableHeader field='status' label='Status' query={query} onSort={handleSort} />
+                      <th scope='col' className='px-5 py-3 text-right text-[10px] font-medium uppercase tracking-[0.12em]'>
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className='divide-y'>
+                    {pagination.rows.map((vendor) => (
+                      <tr key={vendor.id} className='transition-colors hover:bg-muted/30'>
+                        <td className='max-w-[280px] px-5 py-3.5'>
+                          <p className='truncate font-medium'>{vendor.name}</p>
+                          <p className='truncate text-[11px] text-muted-foreground'>{vendor.category}</p>
+                        </td>
+                        <td className='whitespace-nowrap px-4 py-3.5 text-xs text-muted-foreground'>{vendor.region}</td>
+                        <td className='whitespace-nowrap px-4 py-3.5 text-xs'>{CRITICALITY_LABELS[vendor.criticality]}</td>
+                        <td className='px-4 py-3.5 text-right text-xs font-medium tabular-nums'>{vendor.rating}</td>
+                        <td className='px-4 py-3.5'><RiskBadge tier={vendor.riskTier} score={vendor.riskScore} /></td>
+                        <td className='px-4 py-3.5'><VendorStatusBadge status={vendor.status} /></td>
+                        <td className='px-5 py-3.5'>
+                          <div className='flex justify-end gap-1'>
+                            <Button type='button' variant='ghost' size='icon-sm' onClick={() => setFormState({ mode: 'edit', vendor })} aria-label={`Edit ${vendor.name}`}>
+                              <PencilIcon />
+                            </Button>
+                            <Button type='button' variant='ghost' size='icon-sm' onClick={() => setDeleteVendor(vendor)} aria-label={`Delete ${vendor.name}`} className='text-muted-foreground hover:text-destructive'>
+                              <Trash2Icon />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className='grid gap-3 md:hidden'>
+              {pagination.rows.map((vendor) => (
+                <article key={vendor.id} className='rounded-xl border bg-card p-4 shadow-xs'>
+                  <div className='flex items-start justify-between gap-3'>
+                    <div className='min-w-0'>
+                      <h2 className='truncate text-sm font-semibold'>{vendor.name}</h2>
+                      <p className='mt-0.5 text-[11px] text-muted-foreground'>{vendor.category}</p>
+                    </div>
+                    <RiskBadge tier={vendor.riskTier} score={vendor.riskScore} />
+                  </div>
+                  <dl className='mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t pt-3 text-xs'>
+                    <div><dt className='text-[10px] uppercase tracking-wide text-muted-foreground'>Region</dt><dd className='mt-0.5'>{vendor.region}</dd></div>
+                    <div><dt className='text-[10px] uppercase tracking-wide text-muted-foreground'>Criticality</dt><dd className='mt-0.5'>{CRITICALITY_LABELS[vendor.criticality]}</dd></div>
+                    <div><dt className='text-[10px] uppercase tracking-wide text-muted-foreground'>Rating</dt><dd className='mt-0.5 tabular-nums'>{vendor.rating} / 100</dd></div>
+                    <div><dt className='text-[10px] uppercase tracking-wide text-muted-foreground'>Status</dt><dd className='mt-1'><VendorStatusBadge status={vendor.status} /></dd></div>
+                  </dl>
+                  <div className='mt-4 flex gap-2 border-t pt-3'>
+                    <Button type='button' variant='outline' size='sm' onClick={() => setFormState({ mode: 'edit', vendor })}>
+                      <PencilIcon />
+                      Edit
+                    </Button>
+                    <Button type='button' variant='ghost' size='sm' onClick={() => setDeleteVendor(vendor)} className='text-muted-foreground hover:text-destructive'>
+                      <Trash2Icon />
+                      Delete
+                    </Button>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <Pagination
+              pagination={pagination}
+              pageSize={query.pageSize}
+              onPage={(page) => updateQuery({ page })}
+              onPageSize={(pageSize) => updateQuery({ pageSize, page: 1 })}
+            />
+          </>
+        )}
+      </div>
+
+      {formState && (
+        <VendorFormDialog
+          key={formState.mode === 'edit' ? formState.vendor.id : 'new-vendor'}
+          vendor={formState.mode === 'edit' ? formState.vendor : undefined}
+          onClose={() => setFormState(null)}
+          onSaved={setFeedback}
+        />
+      )}
+      {deleteVendor && (
+        <DeleteVendorDialog
+          vendor={deleteVendor}
+          onClose={() => setDeleteVendor(null)}
+          onDeleted={setFeedback}
+        />
       )}
     </div>
+  );
+}
+function EmptyPortfolio({ onAdd }: { onAdd: () => void }) {
+  return (
+    <div className='rounded-xl border bg-card p-8 text-center shadow-xs'>
+      <p className='text-sm font-medium'>No vendors in the portfolio</p>
+      <p className='mx-auto mt-1 max-w-md text-xs leading-5 text-muted-foreground'>
+        Add the first vendor, or restore the demonstration dataset from Settings.
+      </p>
+      <div className='mt-4 flex flex-wrap justify-center gap-2'>
+        <Button type='button' size='sm' onClick={onAdd}><PlusIcon />Add vendor</Button>
+        <Button asChild variant='outline' size='sm'><Link to='/settings'>Open settings</Link></Button>
+      </div>
+    </div>
+  );
+}
+
+function Pagination({
+  pagination,
+  pageSize,
+  onPage,
+  onPageSize,
+}: {
+  pagination: ReturnType<typeof paginateVendors>;
+  pageSize: PageSize;
+  onPage: (page: number) => void;
+  onPageSize: (pageSize: PageSize) => void;
+}) {
+  return (
+    <nav
+      aria-label='Vendor pagination'
+      className='mt-3 flex flex-col gap-3 rounded-xl border bg-card px-4 py-3 shadow-xs sm:flex-row sm:items-center sm:justify-between'
+    >
+      <div className='flex flex-wrap items-center gap-3'>
+        <p className='text-xs text-muted-foreground'>
+          Showing {pagination.start}–{pagination.end} of {pagination.total}
+        </p>
+        <div className='flex items-center gap-2'>
+          <Label htmlFor='vendor-page-size' className='text-[11px] text-muted-foreground'>
+            Rows per page
+          </Label>
+          <select
+            id='vendor-page-size'
+            value={pageSize}
+            onChange={(event) => {
+              const value = Number(event.target.value);
+              if (value === 10 || value === 25 || value === 50) onPageSize(value);
+            }}
+            className='h-8 rounded-md border bg-background px-2 text-xs shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-input/30'
+          >
+            <option value={10}>10</option>
+            <option value={25}>25</option>
+            <option value={50}>50</option>
+          </select>
+        </div>
+      </div>
+
+      <div className='flex items-center justify-between gap-2 sm:justify-end'>
+        <Button type='button' variant='outline' size='icon-sm' onClick={() => onPage(pagination.page - 1)} disabled={pagination.page <= 1} aria-label='Previous page'>
+          <ChevronLeftIcon />
+        </Button>
+        <div className='flex items-center gap-1'>
+          {Array.from({ length: pagination.totalPages }, (_, index) => index + 1).map((page) => (
+            <Button
+              key={page}
+              type='button'
+              variant={page === pagination.page ? 'default' : 'ghost'}
+              size='icon-sm'
+              onClick={() => onPage(page)}
+              aria-label={`Page ${page}`}
+              aria-current={page === pagination.page ? 'page' : undefined}
+              className='tabular-nums'
+            >
+              {page}
+            </Button>
+          ))}
+        </div>
+        <Button type='button' variant='outline' size='icon-sm' onClick={() => onPage(pagination.page + 1)} disabled={pagination.page >= pagination.totalPages} aria-label='Next page'>
+          <ChevronRightIcon />
+        </Button>
+      </div>
+    </nav>
   );
 }
