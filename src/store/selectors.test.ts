@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createSeedData } from '@/data/seed';
 import {
+  selectAssessmentQueue,
   selectCapacityUsage,
   selectMonitoredVendors,
   selectOverdueAssessments,
@@ -63,6 +64,26 @@ describe('overview selectors', () => {
       available: 0,
       utilization: 0,
       overCapacity: true,
+    });
+  });
+
+  it('builds an actionable queue with overdue reviews before follow-ups', () => {
+    const queue = selectAssessmentQueue(
+      seed,
+      new Date('2026-11-28T12:00:00Z'),
+      5,
+    );
+
+    expect(queue).toHaveLength(5);
+    expect(queue.filter((item) => item.queueReason === 'overdue')).toHaveLength(4);
+    expect(queue[0]).toMatchObject({
+      id: 'asm-001',
+      vendorName: 'Aster Cloud',
+      queueReason: 'overdue',
+    });
+    expect(queue[4]).toMatchObject({
+      id: 'asm-008',
+      queueReason: 'follow-up',
     });
   });
 

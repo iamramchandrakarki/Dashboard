@@ -14,7 +14,8 @@ test('overview shell renders live data and no runtime errors', async ({ page }) 
     'Vendor ratings and assessment results are simulated',
   );
   await expect(page.getByRole('heading', { name: 'Priority vendors' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Recent assessments' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Assessment queue' })).toBeVisible();
+  await expect(page.getByText('Review overdue').first()).toBeVisible();
   await expect(page.getByRole('link', { name: 'Vendors', exact: true })).toHaveAttribute('href', '/vendors');
 
   if (capture) {

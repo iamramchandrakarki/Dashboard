@@ -13,7 +13,7 @@ import { averageRating } from '@/lib/risk';
 import { formatDate } from '@/lib/format';
 import { useAppStore } from '@/store/app-context';
 import {
-  selectAssessmentsWithVendors,
+  selectAssessmentQueue,
   selectCapacityUsage,
   selectMonitoredVendors,
   selectOverdueAssessments,
@@ -36,10 +36,11 @@ export default function OverviewPage() {
   const priorityVendors = selectVendorsByRisk(state.vendors)
     .filter((vendor) => vendor.status !== 'inactive')
     .slice(0, 5);
-  const latestAssessments = selectAssessmentsWithVendors(state, 5);
+  const assessmentQueue = selectAssessmentQueue(state, new Date(), 5);
   const followUpCount = state.assessments.filter(
     (assessment) => assessment.status === 'follow-up',
   ).length;
+  const actionableCount = overdue.length + followUpCount;
   const emptyPortfolio = state.vendors.length === 0;
   const animate = !reduceMotion;
 
@@ -165,31 +166,31 @@ export default function OverviewPage() {
         </DashboardCard>
 
         <DashboardCard
-          title='Recent assessments'
-          description='Latest review activity in the demonstration dataset.'
+          title='Assessment queue'
+          description='Overdue reviews and follow-up actions requiring attention.'
           footer={
             <div className='flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
               <span className='text-[11px] text-muted-foreground'>
-                {followUpCount}{' '}
-                {followUpCount === 1 ? 'assessment' : 'assessments'} in the
-                register require follow-up.
+                {actionableCount}{' '}
+                {actionableCount === 1 ? 'assessment requires' : 'assessments require'}{' '}
+                attention.
               </span>
               <Link
                 to='/assessments'
                 className='text-xs font-medium text-primary hover:underline'
               >
-                View all assessments
+                Open assessment register
               </Link>
             </div>
           }
         >
-          {latestAssessments.length === 0 ? (
+          {assessmentQueue.length === 0 ? (
             <p className='py-6 text-sm text-muted-foreground'>
-              No assessments recorded.
+              No overdue reviews or follow-ups.
             </p>
           ) : (
             <ul className='divide-y'>
-              {latestAssessments.map((assessment) => (
+              {assessmentQueue.map((assessment) => (
                 <li
                   key={assessment.id}
                   className='flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between'
@@ -200,7 +201,17 @@ export default function OverviewPage() {
                     </p>
                     <p className='text-[11px] text-muted-foreground'>
                       {formatDate(assessment.assessedAt)} ·{' '}
-                      {assessment.assessor}
+                      <span
+                        className={
+                          assessment.queueReason === 'overdue'
+                            ? 'font-medium text-amber-700 dark:text-amber-300'
+                            : undefined
+                        }
+                      >
+                        {assessment.queueReason === 'overdue'
+                          ? 'Review overdue'
+                          : 'Follow-up due'}
+                      </span>
                     </p>
                   </div>
                   <AssessmentStatusBadge status={assessment.status} />

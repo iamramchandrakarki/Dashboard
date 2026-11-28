@@ -120,6 +120,42 @@ export function selectOverdueAssessments(
   );
 }
 
+export type AssessmentQueueItem = AssessmentWithVendor & {
+  queueReason: 'overdue' | 'follow-up';
+};
+
+export function selectAssessmentQueue(
+  data: AppData,
+  today = new Date(),
+  limit = 5,
+): AssessmentQueueItem[] {
+  const todayIso = today.toISOString().slice(0, 10);
+  const names = new Map(data.vendors.map((vendor) => [vendor.id, vendor.name]));
+  const toItem = (
+    assessment: Assessment,
+    queueReason: AssessmentQueueItem['queueReason'],
+  ): AssessmentQueueItem => ({
+    ...assessment,
+    vendorName: names.get(assessment.vendorId) ?? 'Unknown vendor',
+    queueReason,
+  });
+  const byDate = (a: Assessment, b: Assessment) =>
+    a.assessedAt.localeCompare(b.assessedAt) || a.id.localeCompare(b.id);
+  const overdue = data.assessments
+    .filter(
+      (assessment) =>
+        assessment.status === 'scheduled' && assessment.assessedAt < todayIso,
+    )
+    .sort(byDate)
+    .map((assessment) => toItem(assessment, 'overdue'));
+  const followUps = data.assessments
+    .filter((assessment) => assessment.status === 'follow-up')
+    .sort(byDate)
+    .map((assessment) => toItem(assessment, 'follow-up'));
+
+  return [...overdue, ...followUps].slice(0, limit);
+}
+
 export function selectRiskCounts(
   vendors: readonly Vendor[],
 ): Record<RiskTier, number> {
