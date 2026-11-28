@@ -12,7 +12,7 @@ import {
   SidebarGroupContent,
 } from './ui/sidebar';
 import { Button } from './ui/button';
-import { useSidebar } from './ui/sidebar';
+import { useSidebar } from './ui/sidebar-context';
 import { LogOutIcon } from 'lucide-react';
 import { Logo } from '../assets/Logo';
 

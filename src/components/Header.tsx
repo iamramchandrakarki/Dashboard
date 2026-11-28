@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/assets/Logo';
 import { MenuIcon } from 'lucide-react';
-import { useSidebar } from '@/components/ui/sidebar';
+import { useSidebar } from '@/components/ui/sidebar-context';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
 export const Header = () => {

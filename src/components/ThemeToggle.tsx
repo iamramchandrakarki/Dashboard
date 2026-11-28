@@ -5,7 +5,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useTheme } from '@/components/ThemeProvider';
+import { useTheme } from '@/components/theme-context';
 import { MoonIcon, SunIcon, MonitorIcon, CheckIcon } from 'lucide-react';
 
 export const ThemeToggle = () => {
