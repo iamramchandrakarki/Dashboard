@@ -138,6 +138,30 @@ test('shows no-results and empty-portfolio states', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeVisible();
 });
 
+test('supports keyboard sorting and keeps dialog focus inside the modal', async ({ page }) => {
+  await page.goto('/vendors');
+
+  const ratingSort = page.getByRole('button', { name: 'Rating' });
+  await ratingSort.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/sort=rating/);
+
+  const addButton = page.getByRole('button', { name: 'Add vendor' });
+  await addButton.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Vendor name')).toBeFocused();
+
+  await page.keyboard.press('Shift+Tab');
+  const focusInsideDialog = await page.evaluate(
+    () => document.activeElement?.closest('[role="dialog"]') !== null,
+  );
+  expect(focusInsideDialog).toBe(true);
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toBeVisible();
+});
+
 test.describe('mobile vendor directory', () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
@@ -154,7 +178,7 @@ test.describe('mobile vendor directory', () => {
     await page.getByLabel('Search vendors').fill('northstar');
     const card = page.locator('article').filter({ hasText: 'Northstar Payments' });
     await expect(card).toBeVisible();
-    await card.getByRole('button', { name: 'Edit' }).click();
+    await card.getByRole('button', { name: 'Edit Northstar Payments' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByLabel('Vendor name')).toBeFocused();

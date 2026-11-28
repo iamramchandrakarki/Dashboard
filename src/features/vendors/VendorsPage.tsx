@@ -338,11 +338,11 @@ export default function VendorsPage() {
                     <div><dt className='text-[10px] uppercase tracking-wide text-muted-foreground'>Status</dt><dd className='mt-1'><VendorStatusBadge status={vendor.status} /></dd></div>
                   </dl>
                   <div className='mt-4 flex gap-2 border-t pt-3'>
-                    <Button type='button' variant='outline' size='sm' onClick={() => setFormState({ mode: 'edit', vendor })}>
+                    <Button type='button' variant='outline' size='sm' onClick={() => setFormState({ mode: 'edit', vendor })} aria-label={`Edit ${vendor.name}`}>
                       <PencilIcon />
                       Edit
                     </Button>
-                    <Button type='button' variant='ghost' size='sm' onClick={() => setDeleteVendor(vendor)} className='text-muted-foreground hover:text-destructive'>
+                    <Button type='button' variant='ghost' size='sm' onClick={() => setDeleteVendor(vendor)} aria-label={`Delete ${vendor.name}`} className='text-muted-foreground hover:text-destructive'>
                       <Trash2Icon />
                       Delete
                     </Button>
