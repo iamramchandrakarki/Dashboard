@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
   ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronLeftIcon,
   ChevronRightIcon, PencilIcon, PlusIcon, SearchIcon, Trash2Icon, XIcon,
@@ -112,8 +112,24 @@ function FilterSelect({
 
 export default function VendorsPage() {
   const { state } = useAppStore();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const query = readVendorDirectoryQuery(searchParams, state.preferences.pageSize);
+  const urlQuery = readVendorDirectoryQuery(searchParams, state.preferences.pageSize);
+  // Keep typing local while navigation commits; URL state wins on history changes.
+  const [searchDraft, setSearchDraft] = useState<{
+    value: string;
+    base: string | null;
+  }>({
+    value: urlQuery.query,
+    base: location.key,
+  });
+  const searchValue =
+    searchDraft.base === location.key ? searchDraft.value : urlQuery.query;
+  const query = {
+    ...urlQuery,
+    query: searchValue,
+    page: searchValue === urlQuery.query ? urlQuery.page : 1,
+  };
   const filtered = filterAndSortVendors(state.vendors, query);
   const pagination = paginateVendors(filtered, query.page, query.pageSize);
   const activeFilters = countActiveVendorFilters(query);
@@ -126,7 +142,8 @@ export default function VendorsPage() {
     options: { replace?: boolean } = {},
   ) => {
     setSearchParams(
-      writeVendorDirectoryQuery(searchParams, patch, state.preferences.pageSize),
+      (current) =>
+        writeVendorDirectoryQuery(current, patch, state.preferences.pageSize),
       { replace: options.replace ?? false },
     );
   };
@@ -139,8 +156,10 @@ export default function VendorsPage() {
         : defaultSortDirection(field);
     updateQuery({ sort: field, direction, page: 1 });
   };
-  const clearFilters = () =>
+  const clearFilters = () => {
+    setSearchDraft({ value: '', base: null });
     setFilter({ query: '', risk: 'all', region: 'all', status: 'all', criticality: 'all' });
+  };
 
   return (
     <div className='space-y-6'>
@@ -182,10 +201,12 @@ export default function VendorsPage() {
               <Input
                 id='vendor-search'
                 type='search'
-                value={query.query}
-                onChange={(event) =>
-                  updateQuery({ query: event.target.value, page: 1 }, { replace: true })
-                }
+                value={searchValue}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setSearchDraft({ value, base: location.key });
+                  updateQuery({ query: value, page: 1 }, { replace: true });
+                }}
                 maxLength={100}
                 placeholder='Name, website or contact'
                 className='pl-9'

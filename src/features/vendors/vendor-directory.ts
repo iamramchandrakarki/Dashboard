@@ -75,7 +75,7 @@ export function readVendorDirectoryQuery(
   const criticalityParam = searchParams.get('criticality');
 
   return {
-    query: (searchParams.get('q') ?? '').trim().slice(0, 100),
+    query: (searchParams.get('q') ?? '').slice(0, 100),
     risk: isOneOf(RISK_TIERS, riskParam) ? riskParam : 'all',
     region: isOneOf(REGIONS, regionParam) ? regionParam : 'all',
     status: isOneOf(VENDOR_STATUSES, statusParam) ? statusParam : 'all',
@@ -112,7 +112,7 @@ export function writeVendorDirectoryQuery(
 
 export function countActiveVendorFilters(query: VendorDirectoryQuery): number {
   return [
-    query.query.length > 0,
+    query.query.trim().length > 0,
     query.risk !== 'all',
     query.region !== 'all',
     query.status !== 'all',
@@ -124,7 +124,7 @@ export function filterAndSortVendors(
   vendors: readonly Vendor[],
   query: VendorDirectoryQuery,
 ): VendorWithRisk[] {
-  const terms = query.query.toLowerCase();
+  const terms = query.query.trim().toLowerCase();
   const filtered = vendors.map(withRisk).filter((vendor) => {
     if (query.risk !== 'all' && vendor.riskTier !== query.risk) return false;
     if (query.region !== 'all' && vendor.region !== query.region) return false;

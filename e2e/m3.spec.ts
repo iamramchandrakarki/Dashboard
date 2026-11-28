@@ -7,7 +7,12 @@ test('directory state is URL-backed and survives history and reload', async ({ p
   await expect(table.locator('tbody tr')).toHaveCount(10);
   await expect(page.getByText('Showing 1–10 of 24')).toBeVisible();
 
-  await page.getByLabel('Search vendors').fill('northstar');
+  const search = page.getByLabel('Search vendors');
+  await search.pressSequentially('Cloud Infrastructure');
+  await expect(search).toHaveValue('Cloud Infrastructure');
+  await expect(table.locator('tbody tr')).toHaveCount(1);
+
+  await search.fill('northstar');
   await expect(page).toHaveURL(/q=northstar/);
   await expect(table.locator('tbody tr')).toHaveCount(1);
   await page.reload();
@@ -46,6 +51,18 @@ test('directory state is URL-backed and survives history and reload', async ({ p
     'aria-sort',
     'descending',
   );
+
+  await page.goto('/vendors?q=northstar');
+  await expect(page.getByLabel('Search vendors')).toHaveValue('northstar');
+  await page
+    .getByRole('region', { name: 'Vendor filters' })
+    .getByRole('button', { name: 'Clear filters' })
+    .click();
+  await expect(page).toHaveURL(/\/vendors$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/q=northstar/);
+  await expect(page.getByLabel('Search vendors')).toHaveValue('northstar');
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
 });
 
 test('creates a vendor with validation and keeps metrics in sync', async ({ page }) => {

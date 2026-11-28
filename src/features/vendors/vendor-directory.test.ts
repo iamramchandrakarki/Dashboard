@@ -104,6 +104,7 @@ describe('vendor directory query', () => {
 
   it('counts search and filters', () => {
     expect(countActiveVendorFilters(query())).toBe(0);
+    expect(countActiveVendorFilters(query({ q: '   ' }))).toBe(0);
     expect(
       countActiveVendorFilters(
         query({ q: 'cloud', risk: 'high', region: 'Europe' }),
