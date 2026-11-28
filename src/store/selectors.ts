@@ -1,4 +1,10 @@
-import type { AppData, Assessment, Vendor } from '@/data/types';
+import {
+  REGIONS,
+  type AppData,
+  type Assessment,
+  type Region,
+  type Vendor,
+} from '@/data/types';
 import { calculateRiskScore, getRiskTier, type RiskTier } from '@/lib/risk';
 
 export type VendorWithRisk = Vendor & { riskScore: number; riskTier: RiskTier };
@@ -8,7 +14,9 @@ export function withRisk(vendor: Vendor): VendorWithRisk {
   return { ...vendor, riskScore, riskTier: getRiskTier(riskScore) };
 }
 
-export function selectVendorsByRisk(vendors: readonly Vendor[]): VendorWithRisk[] {
+export function selectVendorsByRisk(
+  vendors: readonly Vendor[],
+): VendorWithRisk[] {
   return vendors
     .map(withRisk)
     .sort((a, b) => b.riskScore - a.riskScore || a.name.localeCompare(b.name));
@@ -19,7 +27,10 @@ export function selectLatestAssessments(
   limit = 8,
 ): Assessment[] {
   return [...assessments]
-    .sort((a, b) => b.assessedAt.localeCompare(a.assessedAt) || b.id.localeCompare(a.id))
+    .sort(
+      (a, b) =>
+        b.assessedAt.localeCompare(a.assessedAt) || b.id.localeCompare(a.id),
+    )
     .slice(0, limit);
 }
 
@@ -31,7 +42,10 @@ export function selectAssessmentsWithVendors(
 ): AssessmentWithVendor[] {
   const names = new Map(data.vendors.map((vendor) => [vendor.id, vendor.name]));
   const rows = [...data.assessments]
-    .sort((a, b) => b.assessedAt.localeCompare(a.assessedAt) || b.id.localeCompare(a.id))
+    .sort(
+      (a, b) =>
+        b.assessedAt.localeCompare(a.assessedAt) || b.id.localeCompare(a.id),
+    )
     .map((assessment) => ({
       ...assessment,
       vendorName: names.get(assessment.vendorId) ?? 'Unknown vendor',
@@ -40,8 +54,81 @@ export function selectAssessmentsWithVendors(
   return typeof limit === 'number' ? rows.slice(0, limit) : rows;
 }
 
-export function selectRiskCounts(vendors: readonly Vendor[]): Record<RiskTier, number> {
-  const counts: Record<RiskTier, number> = { low: 0, medium: 0, high: 0, critical: 0 };
+export function selectMonitoredVendors(vendors: readonly Vendor[]): Vendor[] {
+  return vendors.filter((vendor) => vendor.status !== 'inactive');
+}
+
+export type RegionRisk = Record<RiskTier, number> & {
+  region: Region;
+  total: number;
+  elevated: number;
+};
+
+export function selectRegionalRisk(vendors: readonly Vendor[]): RegionRisk[] {
+  return REGIONS.map((region) => {
+    const regionalVendors = vendors.filter(
+      (vendor) => vendor.region === region,
+    );
+    const counts = selectRiskCounts(regionalVendors);
+
+    return {
+      region,
+      ...counts,
+      total: regionalVendors.length,
+      elevated: counts.high + counts.critical,
+    };
+  });
+}
+
+export type CapacityUsage = {
+  monitoredCount: number;
+  used: number;
+  available: number;
+  utilization: number;
+  overCapacity: boolean;
+};
+
+export function selectCapacityUsage(
+  vendors: readonly Vendor[],
+  capacity: number,
+): CapacityUsage {
+  const monitoredCount = selectMonitoredVendors(vendors).length;
+  const safeCapacity = Math.max(0, capacity);
+  const used = Math.min(monitoredCount, safeCapacity);
+
+  return {
+    monitoredCount,
+    used,
+    available: Math.max(safeCapacity - used, 0),
+    utilization:
+      safeCapacity === 0
+        ? 0
+        : Math.min(100, Math.round((monitoredCount / safeCapacity) * 100)),
+    overCapacity: monitoredCount > safeCapacity,
+  };
+}
+
+export function selectOverdueAssessments(
+  assessments: readonly Assessment[],
+  today = new Date(),
+): Assessment[] {
+  const todayIso = today.toISOString().slice(0, 10);
+
+  return assessments.filter(
+    (assessment) =>
+      assessment.status === 'scheduled' && assessment.assessedAt < todayIso,
+  );
+}
+
+export function selectRiskCounts(
+  vendors: readonly Vendor[],
+): Record<RiskTier, number> {
+  const counts: Record<RiskTier, number> = {
+    low: 0,
+    medium: 0,
+    high: 0,
+    critical: 0,
+  };
 
   for (const vendor of vendors) {
     counts[getRiskTier(calculateRiskScore(vendor))] += 1;
