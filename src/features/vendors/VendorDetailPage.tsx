@@ -10,7 +10,7 @@ import {
   Trash2Icon,
   XIcon,
 } from 'lucide-react';
-import { Page, PageHeader } from '@/components/Page';
+import { PageHeader } from '@/components/Page';
 import { RiskBadge } from '@/components/RiskBadge';
 import { VendorStatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
@@ -70,7 +70,7 @@ export default function VendorDetailPage() {
 
   if (!vendor) {
     return (
-      <Page className='space-y-6'>
+      <div className='space-y-6'>
         <div className='mx-auto max-w-lg rounded-xl border bg-card p-8 text-center shadow-xs'>
           <h1 className='text-xl font-semibold'>Vendor not found</h1>
           <p className='mt-2 text-sm leading-6 text-muted-foreground'>
@@ -80,7 +80,7 @@ export default function VendorDetailPage() {
             Back to vendors
           </Link>
         </div>
-      </Page>
+      </div>
     );
   }
 
@@ -90,7 +90,7 @@ export default function VendorDetailPage() {
   const latest = latestEffectiveAssessment(state.assessments, vendor.id);
 
   return (
-    <Page className='space-y-6'>
+    <div className='space-y-6'>
       <Link to={backTo} className='inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'>
         <ArrowLeftIcon className='size-3.5' />
         Back to vendors
@@ -330,6 +330,6 @@ export default function VendorDetailPage() {
       {deleteTarget && (
         <DeleteAssessmentDialog assessment={deleteTarget} vendorName={vendor.name} onClose={() => setDeleteTarget(null)} onDeleted={setFeedback} />
       )}
-    </Page>
+    </div>
   );
 }

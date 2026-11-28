@@ -12,7 +12,7 @@ import {
   Trash2Icon,
   XIcon,
 } from 'lucide-react';
-import { Page, PageHeader } from '@/components/Page';
+import { PageHeader } from '@/components/Page';
 import { AssessmentStatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -242,7 +242,7 @@ export default function AssessmentsPage() {
   };
 
   return (
-    <Page className='space-y-6'>
+    <div className='space-y-6'>
       <PageHeader
         eyebrow='Programme'
         title='Assessments'
@@ -417,6 +417,6 @@ export default function AssessmentsPage() {
       {deleteTarget && (
         <DeleteAssessmentDialog assessment={deleteTarget} vendorName={deleteTarget.vendorName} onClose={() => setDeleteTarget(null)} onDeleted={setFeedback} />
       )}
-    </Page>
+    </div>
   );
 }
