@@ -1,3 +1,5 @@
+import { cn } from '@/lib/utils';
+
 export type Metric = {
   label: string;
   value: string;
@@ -5,10 +7,27 @@ export type Metric = {
 };
 
 export function MetricStrip({ metrics }: { metrics: readonly Metric[] }) {
+  const fiveMetrics = metrics.length > 4;
+
   return (
-    <dl className='grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border shadow-xs xl:grid-cols-4'>
-      {metrics.map((metric) => (
-        <div key={metric.label} className='min-w-0 bg-card p-4 sm:p-5'>
+    <dl
+      className={cn(
+        'grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border shadow-xs',
+        fiveMetrics ? 'md:grid-cols-6 lg:grid-cols-5' : 'xl:grid-cols-4',
+      )}
+    >
+      {metrics.map((metric, index) => (
+        <div
+          key={metric.label}
+          className={cn(
+            'min-w-0 bg-card p-4 sm:p-5',
+            fiveMetrics && index < 3 && 'md:col-span-2 lg:col-span-1',
+            fiveMetrics && index === 3 && 'md:col-span-3 lg:col-span-1',
+            fiveMetrics &&
+              index === 4 &&
+              'col-span-2 md:col-span-3 lg:col-span-1',
+          )}
+        >
           <dt className='text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground'>
             {metric.label}
           </dt>

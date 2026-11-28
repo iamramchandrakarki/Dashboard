@@ -1,45 +1,47 @@
 import { Link } from 'react-router-dom';
-import { FileTextIcon } from 'lucide-react';
+import { FileTextIcon, TriangleAlertIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { CapacityRadial } from '@/components/AppRadialChart';
+import { RegionalRiskChart } from '@/components/AppBarChart';
 import { DashboardCard } from '@/components/DashboardCard';
 import { PageHeader } from '@/components/Page';
 import { MetricStrip } from '@/components/MetricStrip';
 import { RiskBadge } from '@/components/RiskBadge';
-import { RiskBars } from '@/components/RiskBars';
 import { AssessmentStatusBadge } from '@/components/StatusBadge';
-import { REGIONS } from '@/data/types';
-import { averageRating, calculateRiskScore, getRiskTier } from '@/lib/risk';
+import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
+import { averageRating } from '@/lib/risk';
 import { formatDate } from '@/lib/format';
 import { useAppStore } from '@/store/app-context';
 import {
   selectAssessmentsWithVendors,
+  selectCapacityUsage,
+  selectMonitoredVendors,
+  selectOverdueAssessments,
+  selectRegionalRisk,
   selectRiskCounts,
   selectVendorsByRisk,
 } from '@/store/selectors';
 
 export default function OverviewPage() {
   const { state } = useAppStore();
-  const monitored = state.vendors.filter((vendor) => vendor.status !== 'inactive');
+  const reduceMotion = usePrefersReducedMotion();
+  const monitored = selectMonitoredVendors(state.vendors);
   const riskCounts = selectRiskCounts(state.vendors);
   const highCritical = riskCounts.high + riskCounts.critical;
   const average = averageRating(state.vendors);
   const capacity = state.preferences.monitoringCapacity;
-  const utilization = capacity > 0 ? Math.round((monitored.length / capacity) * 100) : 0;
-  const priorityVendors = selectVendorsByRisk(state.vendors).slice(0, 5);
+  const usage = selectCapacityUsage(state.vendors, capacity);
+  const overdue = selectOverdueAssessments(state.assessments);
+  const regionalRisk = selectRegionalRisk(state.vendors);
+  const priorityVendors = selectVendorsByRisk(state.vendors)
+    .filter((vendor) => vendor.status !== 'inactive')
+    .slice(0, 5);
   const latestAssessments = selectAssessmentsWithVendors(state, 5);
   const followUpCount = state.assessments.filter(
     (assessment) => assessment.status === 'follow-up',
   ).length;
-
-  const regionRows = REGIONS.map((region) => {
-    const vendors = state.vendors.filter((vendor) => vendor.region === region);
-    const elevated = vendors.filter((vendor) => {
-      const tier = getRiskTier(calculateRiskScore(vendor));
-      return tier === 'high' || tier === 'critical';
-    }).length;
-
-    return { region, count: vendors.length, elevated };
-  });
+  const emptyPortfolio = state.vendors.length === 0;
+  const animate = !reduceMotion;
 
   return (
     <div className='space-y-6'>
@@ -48,7 +50,11 @@ export default function OverviewPage() {
         title='Security overview'
         description='A consolidated view of the vendor portfolio, simulated risk exposure and monitoring capacity.'
         actions={
-          <Button asChild variant='outline' size='sm'>
+          <Button
+            asChild
+            variant='outline'
+            size='sm'
+          >
             <Link to='/reports'>
               <FileTextIcon />
               <span>View reports</span>
@@ -57,17 +63,36 @@ export default function OverviewPage() {
         }
       />
 
+      {emptyPortfolio && (
+        <div
+          role='status'
+          className='flex gap-3 rounded-xl border border-dashed bg-muted/20 p-5'
+        >
+          <TriangleAlertIcon className='mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400' />
+          <div>
+            <p className='text-sm font-medium'>The vendor portfolio is empty</p>
+            <p className='mt-1 text-xs leading-5 text-muted-foreground'>
+              Restore the demonstration dataset from Settings to repopulate the
+              overview.
+            </p>
+          </div>
+        </div>
+      )}
+
       <MetricStrip
         metrics={[
           {
             label: 'Monitored vendors',
             value: String(monitored.length),
-            detail: `of ${state.vendors.length} in the portfolio`,
+            detail: `${monitored.length} active or in review of ${state.vendors.length} vendors`,
           },
           {
             label: 'High or critical',
             value: String(highCritical),
-            detail: highCritical === 1 ? 'vendor requires attention' : 'vendors require attention',
+            detail:
+              highCritical === 1
+                ? 'vendor requires attention'
+                : 'vendors require attention',
           },
           {
             label: 'Avg. simulated rating',
@@ -75,9 +100,21 @@ export default function OverviewPage() {
             detail: 'out of 100',
           },
           {
+            label: 'Overdue assessments',
+            value: String(overdue.length),
+            detail:
+              overdue.length === 0
+                ? 'no scheduled reviews past due'
+                : overdue.length === 1
+                  ? 'scheduled review is past due'
+                  : 'scheduled reviews are past due',
+          },
+          {
             label: 'Monitoring capacity',
-            value: `${utilization}%`,
-            detail: `${monitored.length} of ${capacity} slots in use`,
+            value: `${usage.utilization}%`,
+            detail: usage.overCapacity
+              ? `${usage.monitoredCount} monitored · ${capacity} slots · over capacity`
+              : `${usage.monitoredCount} of ${capacity} slots in use`,
           },
         ]}
       />
@@ -85,15 +122,20 @@ export default function OverviewPage() {
       <div className='grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]'>
         <DashboardCard
           title='Priority vendors'
-          description='Highest simulated risk scores across the portfolio.'
+          description='Highest simulated risk scores across active and in-review vendors.'
           footer={
-            <Link to='/vendors' className='text-xs font-medium text-primary hover:underline'>
+            <Link
+              to='/vendors'
+              className='text-xs font-medium text-primary hover:underline'
+            >
               View all vendors
             </Link>
           }
         >
           {priorityVendors.length === 0 ? (
-            <p className='py-6 text-sm text-muted-foreground'>No vendors in the portfolio.</p>
+            <p className='py-6 text-sm text-muted-foreground'>
+              No vendors in the portfolio.
+            </p>
           ) : (
             <ol className='divide-y'>
               {priorityVendors.map((vendor, index) => (
@@ -105,12 +147,17 @@ export default function OverviewPage() {
                     {String(index + 1).padStart(2, '0')}
                   </span>
                   <div className='min-w-0 flex-1'>
-                    <p className='truncate text-sm font-medium'>{vendor.name}</p>
+                    <p className='truncate text-sm font-medium'>
+                      {vendor.name}
+                    </p>
                     <p className='truncate text-[11px] text-muted-foreground'>
                       {vendor.category} · {vendor.region}
                     </p>
                   </div>
-                  <RiskBadge tier={vendor.riskTier} score={vendor.riskScore} />
+                  <RiskBadge
+                    tier={vendor.riskTier}
+                    score={vendor.riskScore}
+                  />
                 </li>
               ))}
             </ol>
@@ -121,13 +168,25 @@ export default function OverviewPage() {
           title='Recent assessments'
           description='Latest review activity in the demonstration dataset.'
           footer={
-            <Link to='/assessments' className='text-xs font-medium text-primary hover:underline'>
-              View all assessments
-            </Link>
+            <div className='flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
+              <span className='text-[11px] text-muted-foreground'>
+                {followUpCount}{' '}
+                {followUpCount === 1 ? 'assessment' : 'assessments'} in the
+                register require follow-up.
+              </span>
+              <Link
+                to='/assessments'
+                className='text-xs font-medium text-primary hover:underline'
+              >
+                View all assessments
+              </Link>
+            </div>
           }
         >
           {latestAssessments.length === 0 ? (
-            <p className='py-6 text-sm text-muted-foreground'>No assessments recorded.</p>
+            <p className='py-6 text-sm text-muted-foreground'>
+              No assessments recorded.
+            </p>
           ) : (
             <ul className='divide-y'>
               {latestAssessments.map((assessment) => (
@@ -136,9 +195,12 @@ export default function OverviewPage() {
                   className='flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between'
                 >
                   <div className='min-w-0'>
-                    <p className='truncate text-sm font-medium'>{assessment.vendorName}</p>
+                    <p className='truncate text-sm font-medium'>
+                      {assessment.vendorName}
+                    </p>
                     <p className='text-[11px] text-muted-foreground'>
-                      {formatDate(assessment.assessedAt)} · {assessment.assessor}
+                      {formatDate(assessment.assessedAt)} ·{' '}
+                      {assessment.assessor}
                     </p>
                   </div>
                   <AssessmentStatusBadge status={assessment.status} />
@@ -149,45 +211,33 @@ export default function OverviewPage() {
         </DashboardCard>
       </div>
 
-      <div className='grid gap-6 lg:grid-cols-2'>
+      <div className='grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]'>
         <DashboardCard
-          title='Risk distribution'
-          description='Simulated exposure across all vendors in the workspace.'
+          title='Regional risk'
+          description='Simulated risk mix across all vendors by operating region.'
+          footer={
+            <Link
+              to='/vendors'
+              className='text-xs font-medium text-primary hover:underline'
+            >
+              Review vendor portfolio
+            </Link>
+          }
         >
-          <RiskBars counts={riskCounts} total={state.vendors.length} />
-          <p className='mt-5 border-t pt-4 text-[11px] text-muted-foreground'>
-            {followUpCount} {followUpCount === 1 ? 'assessment requires' : 'assessments require'} follow-up.
-          </p>
+          <RegionalRiskChart
+            data={regionalRisk}
+            animate={animate}
+          />
         </DashboardCard>
 
         <DashboardCard
-          title='Regional exposure'
-          description='Vendors and elevated risk by operating region.'
+          title='Monitoring capacity'
+          description='Active and in-review vendors against the configured workspace capacity.'
         >
-          <ul className='divide-y'>
-            {regionRows.map((row) => (
-              <li key={row.region} className='py-3 first:pt-0 last:pb-0'>
-                <div className='flex items-center justify-between gap-3 text-xs'>
-                  <span className='font-medium'>{row.region}</span>
-                  <span className='tabular-nums text-muted-foreground'>{row.count}</span>
-                </div>
-                <div className='mt-2 flex items-center gap-3'>
-                  <div className='h-1.5 flex-1 overflow-hidden rounded-full bg-muted'>
-                    <div
-                      aria-hidden='true'
-                      className='h-full rounded-full bg-primary/70'
-                      style={{
-                        width: `${state.vendors.length === 0 ? 0 : Math.round((row.count / state.vendors.length) * 100)}%`,
-                      }}
-                    />
-                  </div>
-                  <span className='w-24 text-right text-[11px] text-muted-foreground'>
-                    {row.elevated} elevated
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <CapacityRadial
+            capacity={capacity}
+            usage={usage}
+          />
         </DashboardCard>
       </div>
     </div>
