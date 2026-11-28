@@ -813,8 +813,9 @@ filtering, export and preference code stays out of the initial shell.
 
 #### M5 limitations carried forward
 
-- Report filters are session state rather than URL state; reloading `/reports` returns to the
-  full portfolio. Vendor and assessment directory filters remain URL-backed.
+- At M5, report filters were session state rather than URL state; reloading `/reports`
+  returned to the full portfolio. M6 moved report filters to the URL. Vendor and assessment
+  directory filters were already URL-backed.
 - CSV files are generated locally from the current browser state. There is no scheduled
   report, export history, server-side audit trail or shared dataset.
 - Preferences are per browser profile. There is no account, cross-device sync, backend or
@@ -822,6 +823,186 @@ filtering, export and preference code stays out of the initial shell.
 - The rejected untracked diagnostics (`e2e/debug.spec.ts`, `scripts/capture-m1.mjs` and
   `docs/screenshots/vendors-mobile-viewport.png`) remain outside version control.
 
-The next milestone is M6: release hardening and final verification. It has not started.
-No push, merge, deployment or release publication has been performed.
+M6 — release hardening and final verification follows below. No push, merge, deployment or
+release publication has been performed.
+
+
+### M6 — release hardening and final verification
+
+M6 is limited to release hardening: dependency cleanup, workflow verification, data and URL
+integrity, accessibility automation, cross-browser and responsive checks, performance
+measurement, documentation and final gates. No product redesign, push, merge, deployment,
+tag, package publication or release was performed.
+
+#### Repository and dependency hygiene
+
+- Removed the unused `recharts` dependency and its transitive packages. The existing
+  overview charts use local SVG/CSS components and were not changed.
+- Removed the unused shadcn chart and skeleton primitives, the unused sidebar skeleton
+  component and dead constants. No replacement component library was introduced.
+- Added `@axe-core/playwright` as the only new direct development dependency for automated
+  WCAG checks.
+- Added focused browser test selection and excluded the untracked debug capture spec from
+  the tracked suite. The rejected diagnostics (`e2e/debug.spec.ts`,
+  `scripts/capture-m1.mjs`, `docs/screenshots/vendors-mobile-viewport.png`) remain
+  untracked and unchanged.
+- Pinned `.nvmrc` and package engines to Node 22.23.5 LTS (`>=22.23.5 <23`) and npm
+  10.9.9 or newer. A fresh `npm ci` installed 322 packages from the committed lockfile.
+- CI now installs Chromium, Firefox and WebKit, keeps a 30-minute timeout and runs the
+  same type, unit, build, audit and browser gates. `npm audit` reports zero
+  vulnerabilities across all severities.
+
+#### Reports and URL state
+
+Report filters were moved from session state to URL query parameters. Region, criticality,
+risk tier, assessment outcome and the optional period are written only when active. The
+implementation:
+
+- restores valid filters after reload and direct navigation;
+- supports browser back and forward;
+- replaces invalid enum values and impossible calendar dates with their safe defaults;
+- preserves reversed but individually valid dates so the period validation message is shown
+  and both CSV exports stay disabled; and
+- keeps unrelated report state out of the URL when a filter is cleared; and
+- composes consecutive updates made in the same browser task through a shared URL-state
+  hook, so selecting a filter and typing immediately cannot overwrite one another. A
+  regression test covers this ordering, and a Firefox stress run passed 8/8 repetitions.
+
+The export filenames now use the local calendar date rather than a UTC slice.
+
+#### Data integrity and security
+
+Validation was centralised and strengthened:
+
+- Email validation is shared by the form and persisted-data reader. It rejects control
+  characters, query/fragment delimiters, overlong values and malformed domains.
+- Persisted vendor and assessment IDs must match a safe identifier pattern. Invalid IDs,
+  duplicate IDs, orphaned assessments, invalid dates, non-integer or out-of-range ratings,
+  unsafe URLs, malformed emails and empty contact names are omitted with a visible warning.
+- Vendor and assessment deletions keep referential integrity; deleting a vendor removes its
+  linked assessments.
+- CSV output neutralises formula prefixes after leading whitespace, tabs, carriage returns
+  and BOM characters, and preserves BOM/CRLF, Unicode, quotes, commas and multiline cells.
+- CSV downloads attach the generated download anchor to the document before clicking and
+  defer blob-URL revocation until after the click. This fixed a real Firefox-only download
+  failure; a focused regression test verifies the anchor, download event and cleanup order.
+- External links accept only HTTP(S), reject embedded credentials and use
+  `noopener noreferrer`. User content is rendered as text; the application contains no
+  `dangerouslySetInnerHTML`, `innerHTML`, `eval`, `new Function` or `document.write`.
+
+The client-side storage boundary remains explicit: a user who can edit `localStorage` can
+change their own workspace, and the application provides no server-side confidentiality,
+integrity or audit trail.
+
+#### Accessibility
+
+Axe automation covers seven principal routes in both light and dark themes with WCAG 2.0,
+2.1 and 2.2 A/AA tags. Fourteen route/theme checks pass.
+
+Real defects found and fixed during M6:
+
+- risk-score text failed contrast because of an opacity modifier; the modifier was removed;
+- the sidebar brand and user menu accessible names did not contain their visible text; names
+  and text spacing were aligned;
+- the layout produced a nested `<main>` landmark because the sidebar inset wrapper was also a
+  `main`; it now renders a neutral container and the single content `main` remains the skip
+  target; and
+- development Strict Mode could steal focus on the initial route; route focus now moves only
+  after an actual pathname change.
+
+Tracked browser checks also cover the skip link, single `main` landmark, one `h1` per route,
+validation alerts and `aria-invalid`, table captions, chart names, keyboard dialog focus,
+dialog names and reduced-motion chart transitions.
+
+#### Browser, responsive and visual verification
+
+All three tracked engines pass 50 of 50 tests. The suites cover the seven route/theme axe
+checks, all M1–M5 workflows, report URL history and validation, skip navigation, text
+alternatives, responsive widths and console/page-error checks. Browser results:
+
+| Engine | Result |
+| --- | --- |
+| Chromium | **PASS**, 50/50 tracked tests |
+| Firefox | **PASS**, 50/50 tracked tests |
+| WebKit | **PASS**, 50/50 tracked tests |
+
+The combined `npm run test:e2e` run passes **150/150** tests. WebKit follows the macOS default
+where Tab skips links, so the skip-link test uses Option+Tab for that engine while Chromium
+and Firefox use Tab; the skip target and focus move remain identical. Firefox launches with
+`MOZ_DISABLE_CONTENT_SANDBOX=1` in this macOS harness because the wrapper blocks Firefox's own
+content-sandbox setup; this is an environment workaround, not an application change.
+
+All principal routes were checked at 375, 768, 1024 and 1440 pixels for horizontal overflow,
+console errors, page errors and heading visibility. The existing 375 px mobile card and
+navigation checks remain green. Screenshots were regenerated from the final production build.
+
+#### Production build and loading
+
+The final build transformed 1,863 modules and produced:
+
+```text
+dist/index.html                                     1.37 kB │ gzip:   0.63 kB
+dist/assets/index-C0v2Gl7F.css                     74.83 kB │ gzip:  13.02 kB
+dist/assets/use-stable-search-params-pYxtmoAx.js    0.41 kB │ gzip:   0.27 kB
+dist/assets/index-DEEz6vEp.js                     408.25 kB │ gzip: 130.11 kB
+dist/assets/VendorsPage-CkE7jpBI.js                16.97 kB │ gzip:   5.24 kB
+dist/assets/ReportsPage-CjVkKC6u.js                16.20 kB │ gzip:   5.04 kB
+dist/assets/VendorDetailPage-DYWwFz7e.js           13.89 kB │ gzip:   3.72 kB
+dist/assets/AssessmentsPage-BX3w8zp9.js            13.60 kB │ gzip:   4.37 kB
+dist/assets/SettingsPage-rnoDvF2U.js               12.46 kB │ gzip:   3.68 kB
+dist/assets/OverviewPage-Kq6LrNSE.js                9.99 kB │ gzip:   3.28 kB
+```
+
+Relative to M5, the entry chunk moved from 407.85 kB (129.94 kB gzip) to 408.25 kB
+(130.11 kB gzip), a 0.40 kB increase. CSS fell from 78.26 kB (13.58 kB gzip) to 74.83 kB
+(13.02 kB gzip). The main route modules remain lazy chunks; the only new shared chunk is the
+0.41 kB URL-state hook, and no new runtime UI library was added.
+
+A local production preview was exercised with a fresh browser context. Seven route loads
+produced no external requests and no console or page errors. On the initial overview load,
+the local preview recorded 3 ms TTFB, 35 ms DOMContentLoaded and 76 ms first contentful
+paint, with 365 DOM nodes, eight resources and 152.8 kB transferred (500.4 kB decoded).
+These figures are a single unthrottled local measurement, not a field-performance claim.
+Direct requests to `/vendors/ven-001`, `/reports` with filters,
+`/missing-page` and refreshes all resolved through the SPA fallback; report and directory
+filters survived reload.
+
+#### Final gates
+
+| Gate | Result |
+| --- | --- |
+| Fresh `npm ci` | **PASS**, 322 packages |
+| `npm run typecheck` | **PASS** |
+| `npm run lint` | **PASS**, 0 errors and 0 warnings |
+| `npm test` | **PASS**, 24 files and 109 tests |
+| `npm run build` | **PASS**, 1,863 modules |
+| Chromium tracked suite | **PASS**, 50 tests |
+| Firefox tracked suite | **PASS**, 50 tests |
+| WebKit tracked suite | **PASS**, 50 tests |
+| Combined browser suite | **PASS**, 150 tests with 2 workers |
+| `npm audit` | **PASS**, 0 vulnerabilities |
+| Production preview smoke | **PASS**, no external requests or runtime errors |
+| Direct-route refresh | **PASS**, all seven routes returned HTTP 200 |
+| Cloudflare fallback | **PASS**, `/* /index.html 200` copied to `dist/_redirects` |
+
+#### Screenshots
+
+The README uses seven curated final-build screenshots: overview desktop, overview dark,
+overview mobile, vendor directory, vendor profile, reports and settings. Additional tracked
+captures cover mobile navigation, empty and responsive overview states, assessment register
+and mobile detail/report layouts. The mobile navigation capture was retaken after its entry
+animation settled so the open sheet, not the underlying page, is shown.
+
+#### M6 limitations and release posture
+
+- There is no backend, authentication, authorization, shared audit trail, telemetry or
+  server-side integrity. The application remains a local demonstration.
+- Browser storage can be cleared by the user or the browser, and data is not synchronized
+  between profiles or devices.
+- Automated accessibility checks do not replace manual screen-reader and content review.
+- The repository remains unlicensed; no license file was added.
+- The local macOS harness needs `MOZ_DISABLE_CONTENT_SANDBOX=1` for Firefox because its own
+  content sandbox is blocked by the wrapper; WebKit uses Option+Tab to reach links under the
+  macOS default keyboard setting. CI installs standard Playwright engines.
+- No push, merge, deployment, tag, package publication or GitHub release has been performed.
 
