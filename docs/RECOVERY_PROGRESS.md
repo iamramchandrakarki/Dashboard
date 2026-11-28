@@ -1,8 +1,8 @@
 # Recovery Progress
 
 **Project:** Dashboard / Vendor Risk Console
-**Phase:** 2 — implementation (M0-M3 complete and locally verified)
-**Status:** M3 implemented; checks pass. Branch is local only and has not been pushed, merged or deployed.
+**Phase:** 2 — implementation (M0-M4 complete and locally verified)
+**Status:** M4 implemented; checks pass. Branch is local only and has not been pushed, merged or deployed.
 **Branch:** `feat/dashboard-recovery` (created from `main`, local only)
 **Baseline commit:** `de6a523`
 **Audit date:** 2026-11-28
@@ -624,3 +624,97 @@ form controls, responsive directory and mobile cards.
 
 The next milestone is M4: vendor detail, assessment history and assessment creation.
 No push, merge, deployment or release publication has been performed.
+
+### M4 — vendor detail and assessment workflow
+
+M4 commit:
+
+| Commit | Scope |
+| --- | --- |
+| `bd558de` | Vendor detail route, assessment workspace, deterministic rating synchronisation, validation, responsive history and browser coverage |
+
+#### Verification (2026-11-28)
+
+Commands were run from the repository root with the pinned Node 22 toolchain. `dist/` remains
+gitignored and was not committed.
+
+| Command | Result |
+| --- | --- |
+| `npm run typecheck` | **PASS** (exit 0) |
+| `npm run lint` | **PASS** (exit 0), 0 errors and 0 warnings |
+| `npm test` | **PASS**, 18 files and 81 tests |
+| `npm run build` | **PASS**, 1,859 modules transformed, no chunk-size warning |
+| `npm run test:e2e -- --grep-invert "debug mobile layout"` | **PASS**, 29 tracked Chromium tests |
+| `npm audit` | **PASS**, 0 vulnerabilities (0 low, 0 moderate, 0 high, 0 critical) |
+
+Production build output:
+
+```text
+dist/index.html                            1.37 kB │ gzip:   0.63 kB
+dist/assets/index-C37fSMdo.css            76.97 kB │ gzip:  13.35 kB
+dist/assets/VendorDetailPage-BF3yrAmv.js  13.90 kB │ gzip:   3.73 kB
+dist/assets/AssessmentsPage-1dfkqG4q.js   13.56 kB │ gzip:   4.36 kB
+dist/assets/VendorsPage-URCwEHcS.js       16.70 kB │ gzip:   5.13 kB
+dist/assets/index-CiE9Tp5U.js            407.64 kB │ gzip: 129.89 kB
+other lazy route chunks                    0.69–9.91 kB
+✓ built in 1.42s
+```
+
+The vendor detail and assessment workspace remain lazy route chunks. The entry chunk grew by
+2.27 kB (0.70 kB gzip) from M3 for the store-aware header and routing, while the vendor
+directory chunk fell from 28.63 kB to 16.70 kB because detail and assessment dialogs now
+load on demand. CSS grew by 1.16 kB (0.16 kB gzip) for the detail layout, mobile history
+cards and filter controls.
+
+#### Product and accessibility checks
+
+- Desktop and mobile vendor names link to `/vendors/:id`. The detail route resolves on direct
+  load and refresh, restores the filtered directory on Back, and supports browser
+  back/forward history. Unknown or deleted ids render one explicit `Vendor not found` state
+  with a single return link.
+- The detail page shows identity, website, category, region, criticality, data access, status,
+  contact, simulated rating, calculated risk and classification, latest effective review,
+  full assessment history, score basis, scheduled follow-ups and created/updated dates.
+- Edit vendor and Record assessment actions reuse the validated dialogs. A vendor with
+  assessments has its rating field disabled and explains that the latest completed or
+  follow-up review sets the rating. The assessment dialog validates vendor, real ISO date,
+  assessor length, whole-number rating, findings length and future-date rules.
+- The latest non-scheduled assessment is ordered by `assessedAt`, then `createdAt`, then id.
+  Creating, editing or deleting the latest review synchronises the vendor rating; deleting it
+  falls back to the next effective review, or retains the manual baseline when none remains.
+  Scheduled reviews never set the current rating. Seed reviews are aligned to the existing
+  vendor ratings so overview metrics and captures remain stable.
+- `/assessments` is a full workspace with create, edit and delete, vendor/status filters,
+  case-insensitive search, deterministic sorting, pagination and responsive cards. Query
+  state is URL-backed (`q`, `status`, `vendor`, `sort`, `dir`, `page`, `size`), search uses
+  history replacement and filters use push entries. Invalid values fall back safely.
+- Existing vendor ratings, overview metrics, assessment queue and directory rows update
+  from the same reducer state. Assessment history and the latest-review panel stay consistent
+  after every mutation.
+- Mobile assessment history uses cards rather than a clipped table. Desktop detail tables fit
+  the content column, and both the detail and assessment routes report zero horizontal
+  overflow at 375 px and 390 px.
+- Dialogs keep Radix focus management, labelled controls, inline errors and keyboard
+  dismissal. Success feedback is a dismissible status region naming the vendor and action.
+
+#### Screenshots
+
+- `docs/screenshots/vendor-detail-desktop.png` (1440 px, profile, history and risk posture)
+- `docs/screenshots/vendor-detail-mobile.png` (375 px, stacked history cards)
+- `docs/screenshots/assessments-desktop.png` (1440 px, filters, sorting and pagination)
+- `docs/screenshots/assessments-mobile.png` (375 px, responsive workspace cards)
+
+#### M4 limitations carried forward
+
+- Reports and settings filters/exports remain M5 work. The current reports and settings
+  routes still show the foundation demo content.
+- Saved default filters are normalised in storage but are not yet applied across every
+  directory surface or editable from Settings.
+- Search, ratings and assessment history are local-only. There is no backend, authentication,
+  shared audit trail or real security rating.
+- The rejected untracked diagnostics (`e2e/debug.spec.ts`, `scripts/capture-m1.mjs` and
+  `docs/screenshots/vendors-mobile-viewport.png`) remain outside version control.
+
+The next milestone is M5: reports, CSV exports and persisted settings.
+No push, merge, deployment or release publication has been performed.
+
