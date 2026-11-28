@@ -1,12 +1,13 @@
 # Recovery Progress
 
 **Project:** Dashboard / Vendor Risk Console
-**Phase:** 1 — independent repository audit and recovery plan
-**Status:** Complete; awaiting plan approval. No application code has been changed.
+**Phase:** 2 — implementation (M0 complete; M1 complete and locally verified)
+**Status:** M1 implemented; checks pass. Branch is local only and has not been pushed, merged or deployed.
 **Branch:** `feat/dashboard-recovery` (created from `main`, local only)
 **Baseline commit:** `de6a523`
 **Audit date:** 2026-11-28
-**Documentation commits:** `5991444` (audit log), `07d2873` (recovery plan)
+**Documentation commits:** `5991444` (audit log), `07d2873` (recovery plan), `e00d4d1` (hash log)
+**Engineering guardrails:** `6b5d89e` (M0)
 
 ## Phase 1 checklist
 
@@ -347,7 +348,8 @@ No dependency, source, configuration or test file has been changed in Phase 1.
 
 ## Approval gate
 
-Implementation starts after the plan is approved. Approval should confirm:
+Implementation was approved with conditions: proceed through M0 and M1 sequentially,
+keep the work frontend-only, and return the M1 evidence before M2. Approval confirmed:
 
 - The product direction and working name (`Vendor Risk Console`).
 - Frontend-only scope with local persistence and no auth/backend.
@@ -357,3 +359,100 @@ Implementation starts after the plan is approved. Approval should confirm:
 - The defaults in section 18 of the plan (demo organisation, seed size, capacity, theme).
 
 Explicit approval is required before merge, deployment, release publication or pushing the branch.
+
+---
+
+## Implementation log
+
+### M0 — engineering guardrails
+
+Commit: `6b5d89e` (`chore: establish engineering guardrails`).
+
+- Node 22 is pinned through `.nvmrc` and `engines`; GitHub Actions runs install, lint,
+  type-check, unit tests, build, dependency audit and Playwright.
+- Portable TypeScript paths, Vitest/Testing Library setup, Playwright Chromium config and
+  Prettier scripts are in place.
+- `npm audit` remediation and the `typescript-eslint` update reduced the baseline
+  43 advisories to 0 without `--force`.
+- The production build and all checks passed at the M0 boundary.
+
+### M1 — application shell and foundation pages
+
+M1 commits (in order):
+
+| Commit | Scope |
+| --- | --- |
+| `bbd326d` | Local vendor risk domain model, storage, selectors and reducers |
+| `417ad9b` | Router, responsive shell, navigation, theme, error boundary and brand |
+| `a9e82bd` | Security overview page |
+| `76e0bdb` | Ranked vendor portfolio page |
+| `4ef8e19` | Assessment, reporting, settings and not-found pages |
+| `19709fa` | Unit, integration and responsive browser tests |
+
+#### Verification (2026-11-28)
+
+Commands were run from the repository root with the pinned Node 22 toolchain. `dist/` remains
+gitignored and was not committed.
+
+| Command | Result |
+| --- | --- |
+| `npm run typecheck` | **PASS** (exit 0) |
+| `npm run lint` | **PASS** (exit 0), 0 errors and 0 warnings |
+| `npm test` | **PASS**, 8 files and 30 tests |
+| `npm run build` | **PASS**, 1,842 modules transformed, no chunk-size warning |
+| `npm run test:e2e` | **PASS**, 12 Chromium tests: routes, refresh, theme persistence, reset flow, sidebar collapse, mobile sheet and 375/768/1024/1440 layout checks |
+| `npm audit` | **PASS**, 0 vulnerabilities (0 low, 0 moderate, 0 high, 0 critical) |
+| `npm run preview` + `GET /vendors` | **PASS**, `200 text/html` through the SPA fallback |
+
+Final build output:
+
+```text
+dist/index.html                     1.37 kB │ gzip:   0.63 kB
+dist/assets/index-C6eWY7xJ.css     69.78 kB │ gzip:  12.36 kB
+dist/assets/index-BTRWV1tO.js     404.15 kB │ gzip: 128.67 kB
+lazy route chunks                    0.64–6.39 kB
+✓ built in 1.41s
+```
+
+The entry chunk is down from the 781.38 kB / 228.56 kB gzip baseline. Route-level lazy
+loading moved the pages into small chunks and Recharts is no longer imported by the initial
+shell. CSS grew from 52.06 kB to 69.78 kB because the rebuilt shell adds the responsive
+navigation, notices and page layouts. `public/_redirects` is copied to `dist/_redirects`.
+
+#### Product and accessibility checks
+
+- Overview, vendors, assessments, reports, settings and the not-found page render from the
+  deterministic seed; there are no dead controls or placeholder links.
+- The sidebar is expanded by default, collapses to an icon rail with a header trigger, and
+  becomes a dismissible sheet below 768 px. Navigation and profile-menu links close the
+  mobile sheet.
+- Theme selection supports light, dark and system, persists in `vrc:theme`, and applies
+  before paint.
+- The skip link, main landmark focus on client-side navigation, visible focus rings,
+  labelled icon controls, `aria-current`, text equivalents for risk bars and reduced-motion
+  handling are present.
+- The demo-data notice is visible on every workspace page; the reset flow requires inline
+  confirmation and reports storage failures.
+
+#### Screenshots
+
+- `docs/screenshots/overview-desktop.png`
+- `docs/screenshots/overview-desktop-collapsed.png`
+- `docs/screenshots/vendors-desktop.png`
+- `docs/screenshots/reports-desktop.png`
+- `docs/screenshots/settings-desktop.png`
+- `docs/screenshots/overview-mobile.png` (375 px)
+- `docs/screenshots/overview-mobile-nav.png` (375 px)
+- `docs/screenshots/vendors-mobile.png` (375 px)
+
+#### M1 limitations carried forward
+
+- Vendor detail (`/vendors/:id`), create/edit/delete, assessment workflows and CSV export
+  remain M2+ work. `/vendors/:id` currently resolves to the not-found page.
+- Assessments and reports show a recent slice, not the full filterable/paginated registers.
+- Recharts and the legacy chart components are retained for the analytics milestone but are
+  not rendered by M1 pages.
+- The workspace is single-user and frontend-only; there is no authentication, backend audit
+  trail or server-side persistence.
+
+No push, merge, deployment or release publication has been performed.
