@@ -145,6 +145,12 @@
   }
 }
 
+:root[data-density='compact'] table th,
+:root[data-density='compact'] table td {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

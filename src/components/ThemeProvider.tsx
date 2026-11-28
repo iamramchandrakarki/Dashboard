@@ -25,6 +25,7 @@ export function ThemeProvider({
     () => readStoredTheme(storageKey) ?? defaultTheme,
   );
   const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(() => getSystemTheme());
+  const [persistenceFailed, setPersistenceFailed] = useState(false);
   const resolvedTheme = resolveTheme(theme, systemTheme);
 
   useEffect(() => {
@@ -41,23 +42,25 @@ export function ThemeProvider({
     const root = document.documentElement;
     root.classList.toggle('dark', resolvedTheme === 'dark');
     root.style.colorScheme = resolvedTheme;
-    writeStoredTheme(theme, storageKey);
-  }, [theme, resolvedTheme, storageKey]);
+  }, [resolvedTheme]);
 
-  const setTheme = useCallback((nextTheme: Theme) => {
-    setThemeState(nextTheme);
-  }, []);
+  const setTheme = useCallback(
+    (nextTheme: Theme) => {
+      setThemeState(nextTheme);
+      setPersistenceFailed(!writeStoredTheme(nextTheme, storageKey));
+    },
+    [storageKey],
+  );
 
   const toggleTheme = useCallback(() => {
-    setThemeState((current) => {
-      const currentResolved = resolveTheme(current, getSystemTheme());
-      return currentResolved === 'dark' ? 'light' : 'dark';
-    });
-  }, []);
+    const nextTheme = resolvedTheme === 'dark' ? 'light' : 'dark';
+    setThemeState(nextTheme);
+    setPersistenceFailed(!writeStoredTheme(nextTheme, storageKey));
+  }, [resolvedTheme, storageKey]);
 
   const value = useMemo(
-    () => ({ theme, resolvedTheme, setTheme, toggleTheme }),
-    [theme, resolvedTheme, setTheme, toggleTheme],
+    () => ({ theme, resolvedTheme, setTheme, toggleTheme, persistenceFailed }),
+    [theme, resolvedTheme, setTheme, toggleTheme, persistenceFailed],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

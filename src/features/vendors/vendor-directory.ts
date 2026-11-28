@@ -34,6 +34,12 @@ export type VendorDirectoryQuery = {
   pageSize: PageSize;
 };
 
+export type VendorDirectoryDefaults = {
+  region: Region | 'all';
+  criticality: CriticalityTier | 'all';
+};
+
+const NO_DEFAULTS: VendorDirectoryDefaults = { region: 'all', criticality: 'all' };
 const DEFAULT_SORT: VendorSortField = 'risk';
 
 function isOneOf<T extends string>(
@@ -57,6 +63,7 @@ export function defaultSortDirection(field: VendorSortField): SortDirection {
 export function readVendorDirectoryQuery(
   searchParams: URLSearchParams,
   defaultPageSize: PageSize,
+  defaults: VendorDirectoryDefaults = NO_DEFAULTS,
 ): VendorDirectoryQuery {
   const sortParam = searchParams.get('sort');
   const sort = isOneOf(VENDOR_SORT_FIELDS, sortParam) ? sortParam : DEFAULT_SORT;
@@ -77,11 +84,19 @@ export function readVendorDirectoryQuery(
   return {
     query: (searchParams.get('q') ?? '').slice(0, 100),
     risk: isOneOf(RISK_TIERS, riskParam) ? riskParam : 'all',
-    region: isOneOf(REGIONS, regionParam) ? regionParam : 'all',
+    region:
+      regionParam === 'all'
+        ? 'all'
+        : isOneOf(REGIONS, regionParam)
+          ? regionParam
+          : defaults.region,
     status: isOneOf(VENDOR_STATUSES, statusParam) ? statusParam : 'all',
-    criticality: isOneOf(CRITICALITY_TIERS, criticalityParam)
-      ? criticalityParam
-      : 'all',
+    criticality:
+      criticalityParam === 'all'
+        ? 'all'
+        : isOneOf(CRITICALITY_TIERS, criticalityParam)
+          ? criticalityParam
+          : defaults.criticality,
     sort,
     direction,
     page,
@@ -93,15 +108,21 @@ export function writeVendorDirectoryQuery(
   current: URLSearchParams,
   patch: Partial<VendorDirectoryQuery>,
   defaultPageSize: PageSize,
+  defaults: VendorDirectoryDefaults = NO_DEFAULTS,
 ): URLSearchParams {
-  const next = { ...readVendorDirectoryQuery(current, defaultPageSize), ...patch };
+  const next = {
+    ...readVendorDirectoryQuery(current, defaultPageSize, defaults),
+    ...patch,
+  };
   const params = new URLSearchParams();
 
   if (next.query.length > 0) params.set('q', next.query);
   if (next.risk !== 'all') params.set('risk', next.risk);
-  if (next.region !== 'all') params.set('region', next.region);
+  if (next.region !== defaults.region) params.set('region', next.region);
   if (next.status !== 'all') params.set('status', next.status);
-  if (next.criticality !== 'all') params.set('criticality', next.criticality);
+  if (next.criticality !== defaults.criticality) {
+    params.set('criticality', next.criticality);
+  }
   if (next.sort !== DEFAULT_SORT) params.set('sort', next.sort);
   if (next.direction !== defaultSortDirection(next.sort)) params.set('dir', next.direction);
   if (next.page > 1) params.set('page', String(next.page));
@@ -110,13 +131,16 @@ export function writeVendorDirectoryQuery(
   return params;
 }
 
-export function countActiveVendorFilters(query: VendorDirectoryQuery): number {
+export function countActiveVendorFilters(
+  query: VendorDirectoryQuery,
+  defaults: VendorDirectoryDefaults = NO_DEFAULTS,
+): number {
   return [
     query.query.trim().length > 0,
     query.risk !== 'all',
-    query.region !== 'all',
+    query.region !== defaults.region,
     query.status !== 'all',
-    query.criticality !== 'all',
+    query.criticality !== defaults.criticality,
   ].filter(Boolean).length;
 }
 

@@ -39,6 +39,10 @@ export function AppLayout() {
   const isInitialRoute = useRef(true);
 
   useEffect(() => {
+    document.documentElement.dataset.density = state.preferences.density;
+  }, [state.preferences.density]);
+
+  useEffect(() => {
     const normalized = pathname.replace(/\/+$/, '') || '/';
     const vendorId = normalized.match(/^\/vendors\/([^/]+)$/)?.[1];
     const vendor = vendorId

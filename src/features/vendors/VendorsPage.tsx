@@ -114,7 +114,15 @@ export default function VendorsPage() {
   const { state } = useAppStore();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const urlQuery = readVendorDirectoryQuery(searchParams, state.preferences.pageSize);
+  const defaults = {
+    region: state.preferences.defaultRegion,
+    criticality: state.preferences.defaultCriticality,
+  };
+  const urlQuery = readVendorDirectoryQuery(
+    searchParams,
+    state.preferences.pageSize,
+    defaults,
+  );
   // Keep typing local while navigation commits; URL state wins on history changes.
   const [searchDraft, setSearchDraft] = useState<{
     value: string;
@@ -132,7 +140,7 @@ export default function VendorsPage() {
   };
   const filtered = filterAndSortVendors(state.vendors, query);
   const pagination = paginateVendors(filtered, query.page, query.pageSize);
-  const activeFilters = countActiveVendorFilters(query);
+  const activeFilters = countActiveVendorFilters(query, defaults);
   const [formState, setFormState] = useState<FormState>(null);
   const [deleteVendor, setDeleteVendor] = useState<Vendor | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -143,7 +151,12 @@ export default function VendorsPage() {
   ) => {
     setSearchParams(
       (current) =>
-        writeVendorDirectoryQuery(current, patch, state.preferences.pageSize),
+        writeVendorDirectoryQuery(
+          current,
+          patch,
+          state.preferences.pageSize,
+          defaults,
+        ),
       { replace: options.replace ?? false },
     );
   };
@@ -158,7 +171,13 @@ export default function VendorsPage() {
   };
   const clearFilters = () => {
     setSearchDraft({ value: '', base: null });
-    setFilter({ query: '', risk: 'all', region: 'all', status: 'all', criticality: 'all' });
+    setFilter({
+      query: '',
+      risk: 'all',
+      region: defaults.region,
+      status: 'all',
+      criticality: defaults.criticality,
+    });
   };
 
   return (

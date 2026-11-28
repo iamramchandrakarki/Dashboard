@@ -6,6 +6,7 @@ export type ThemeContextValue = {
   resolvedTheme: ResolvedTheme;
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
+  persistenceFailed: boolean;
 };
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null);

@@ -187,3 +187,40 @@ describe('vendor filtering and sorting', () => {
     });
   });
 });
+describe('saved vendor defaults', () => {
+  const defaults = { region: 'Europe', criticality: 'tier-1' } as const;
+
+  it('applies defaults when URL filters are absent and supports explicit all', () => {
+    const fromDefaults = readVendorDirectoryQuery(
+      new URLSearchParams(),
+      seed.preferences.pageSize,
+      defaults,
+    );
+    expect(fromDefaults.region).toBe('Europe');
+    expect(fromDefaults.criticality).toBe('tier-1');
+    expect(countActiveVendorFilters(fromDefaults, defaults)).toBe(0);
+
+    const explicitAll = readVendorDirectoryQuery(
+      new URLSearchParams('region=all&criticality=all'),
+      seed.preferences.pageSize,
+      defaults,
+    );
+    expect(explicitAll.region).toBe('all');
+    expect(explicitAll.criticality).toBe('all');
+    expect(countActiveVendorFilters(explicitAll, defaults)).toBe(2);
+  });
+
+  it('writes explicit all values when they differ from saved defaults', () => {
+    const params = writeVendorDirectoryQuery(
+      new URLSearchParams(),
+      { region: 'all', criticality: 'all' },
+      seed.preferences.pageSize,
+      defaults,
+    );
+    expect(params.toString()).toBe('region=all&criticality=all');
+    expect(
+      readVendorDirectoryQuery(params, seed.preferences.pageSize, defaults),
+    ).toMatchObject({ region: 'all', criticality: 'all' });
+  });
+});
+
