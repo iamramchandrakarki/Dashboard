@@ -1,8 +1,8 @@
 # Recovery Progress
 
 **Project:** Dashboard / Vendor Risk Console
-**Phase:** 2 — implementation (M0-M4 complete and locally verified)
-**Status:** M4 implemented; checks pass. Branch is local only and has not been pushed, merged or deployed.
+**Phase:** 2 — implementation (M0-M5 complete and locally verified)
+**Status:** M5 implemented; checks pass. Branch is local only and has not been pushed, merged or deployed.
 **Branch:** `feat/dashboard-recovery` (created from `main`, local only)
 **Baseline commit:** `de6a523`
 **Audit date:** 2026-11-28
@@ -715,6 +715,113 @@ cards and filter controls.
 - The rejected untracked diagnostics (`e2e/debug.spec.ts`, `scripts/capture-m1.mjs` and
   `docs/screenshots/vendors-mobile-viewport.png`) remain outside version control.
 
-The next milestone is M5: reports, CSV exports and persisted settings.
+
+### M5 — reports, exports and preferences
+
+M5 commits (in order):
+
+| Commit | Scope |
+| --- | --- |
+| `f437172` | Filtered reports, current-state metrics and formula-safe vendor/assessment CSV exports |
+| `8821992` | Persisted theme, density, page size, capacity and saved directory defaults with reset and storage feedback |
+| `4fe2157` | Consistent shell spacing on vendor detail and assessment routes, with refreshed captures |
+| `c5386f4` | Reports, settings, export, persistence and mobile browser coverage |
+
+#### Verification (2026-11-28)
+
+Commands were run from the repository root with the pinned Node 22 toolchain. `dist/` remains
+gitignored and was not committed.
+
+| Command | Result |
+| --- | --- |
+| `npm run typecheck` | **PASS** (exit 0) |
+| `npm run lint` | **PASS** (exit 0), 0 errors and 0 warnings |
+| `npm test` | **PASS**, 21 files and 96 tests |
+| `npm run build` | **PASS**, 1,862 modules transformed, no chunk-size warning |
+| `npm run test:e2e -- --grep-invert "debug mobile layout"` | **PASS**, 33 tracked Chromium tests |
+| `npm audit` | **PASS**, 0 vulnerabilities (0 low, 0 moderate, 0 high, 0 critical) |
+| Production preview | **PASS**, direct `/reports`, `/settings`, `/assessments` and `/vendors/ven-001` returned `200 text/html`; browser persistence checks passed with no console errors |
+
+Production build output:
+
+```text
+dist/index.html                             1.37 kB │ gzip:   0.63 kB
+dist/assets/index-DO6_B52J.css             78.26 kB │ gzip:  13.58 kB
+dist/assets/ReportsPage-B-q1nYx9.js        15.38 kB │ gzip:   4.73 kB
+dist/assets/SettingsPage-wUcFT_PY.js       12.46 kB │ gzip:   3.68 kB
+dist/assets/VendorDetailPage-DKidzK4T.js   13.93 kB │ gzip:   3.74 kB
+dist/assets/AssessmentsPage-t1bHMSz6.js    13.58 kB │ gzip:   4.36 kB
+dist/assets/VendorsPage-CfpQvhVI.js        16.92 kB │ gzip:   5.21 kB
+dist/assets/index-D20BNhiv.js             407.85 kB │ gzip: 129.94 kB
+other lazy route chunks                      0.17–9.91 kB
+✓ built in 1.38s
+```
+
+The entry chunk grew by 0.21 kB (0.05 kB gzip) from M4 for the settings-aware shell.
+CSS grew by 1.29 kB (0.23 kB gzip) for compact table density, the settings controls and the
+mobile regional exposure cards. Reports and settings remain lazy route chunks, so their
+filtering, export and preference code stays out of the initial shell.
+
+#### Product and accessibility checks
+
+- Reports derive every metric from current reducer state: vendors in scope, high/critical
+  count, assessment records, open follow-ups and average simulated rating. Region,
+  criticality, risk tier, assessment outcome and inclusive period filters combine; invalid
+  or reversed dates show an inline alert and disable both exports.
+- Risk distribution, regional exposure, recent calendar-month activity, status counts and
+  critical vendors all update with the filtered scope. Regional exposure uses a table at
+  desktop widths and compact labelled cards below `sm`, avoiding a clipped table at 375 px.
+- Vendor exports contain only matching vendor records; assessment exports contain only
+  assessments linked to the filtered vendors and matching outcome/period. Filenames include
+  the current ISO date, exports include a UTF-8 BOM and CRLF line endings, and feedback names
+  the exported row count.
+- CSV serialisation neutralises formula prefixes (`=`, `+`, `-`, `@`) after leading spaces,
+  tabs or carriage returns. Tests cover quotes, commas, Unicode, multiline text, tabs,
+  carriage returns, empty cells and formula-like values.
+- Settings persist theme, table density, page size, monitoring capacity and default vendor
+  region/criticality plus assessment outcome under the versioned preferences key. Changes
+  survive reloads and apply to the vendor and assessment directories.
+- Explicit `region=all` and `criticality=all` URL values override saved defaults; clearing
+  directory filters returns to the saved defaults and leaves zero active filters. The
+  directory omits default values from the URL and writes explicit `all` only when needed.
+- Compact density is applied through `data-density` on the document root and reduces table
+  cell padding; comfortable density removes the override. The existing reduced-motion block
+  continues to disable transitions when the system preference is set.
+- Reset requires inline confirmation, restores the deterministic seed, resets preferences
+  and returns the theme to `system`. The success status names both data and preferences.
+- Preference, data and theme write failures surface an alert on Settings instead of failing
+  silently, while in-memory changes remain usable for the session. There are no fake account,
+  billing or authentication surfaces.
+
+#### Production preview checks
+
+- Direct frozen-build requests returned `200 text/html` for `/reports`, `/settings`,
+  `/assessments` and `/vendors/ven-001` through the SPA fallback.
+- With dark theme, compact density, Europe default region, 25-row pages and capacity 40
+  saved through the UI, a reload retained every value and the `data-density` attribute.
+- `/vendors` applied Europe and returned 8 rows; `/assessments` used the 25-row preference and
+  rendered 25 rows; `/vendors/ven-001` survived a direct reload with its `68 / 100` rating.
+  The browser reported no page or console errors.
+
+#### Screenshots
+
+- `docs/screenshots/reports-desktop.png` (1440 px, filters, metrics, regional and critical views)
+- `docs/screenshots/reports-mobile.png` (375 px, stacked filters, metrics and regional cards)
+- `docs/screenshots/settings-desktop.png` (1440 px, appearance, preferences and data controls)
+- `docs/screenshots/settings-mobile.png` (375 px, stacked settings sections)
+- Refreshed `vendor-detail-*` and `assessments-*` captures use the corrected single shell spacing.
+
+#### M5 limitations carried forward
+
+- Report filters are session state rather than URL state; reloading `/reports` returns to the
+  full portfolio. Vendor and assessment directory filters remain URL-backed.
+- CSV files are generated locally from the current browser state. There is no scheduled
+  report, export history, server-side audit trail or shared dataset.
+- Preferences are per browser profile. There is no account, cross-device sync, backend or
+  telemetry.
+- The rejected untracked diagnostics (`e2e/debug.spec.ts`, `scripts/capture-m1.mjs` and
+  `docs/screenshots/vendors-mobile-viewport.png`) remain outside version control.
+
+The next milestone is M6: release hardening and final verification. It has not started.
 No push, merge, deployment or release publication has been performed.
 

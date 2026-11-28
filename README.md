@@ -37,20 +37,32 @@ The application is a static single-page app. Cloudflare Pages must serve
 | --- | --- |
 | `/` | Security overview |
 | `/vendors` | Searchable, filterable vendor portfolio |
-| `/assessments` | Recent assessment activity |
-| `/reports` | Portfolio reporting summary |
-| `/settings` | Appearance and local data controls |
+| `/vendors/:id` | Vendor profile, risk posture and assessment history |
+| `/assessments` | Full assessment register with create, edit and delete |
+| `/reports` | Filterable portfolio reports and CSV exports |
+| `/settings` | Appearance, saved defaults, density and local data controls |
 | `*` | Not-found recovery page |
 
-Vendor detail routes (`/vendors/:id`) are reserved for the next milestone. Direct
-route requests are handled by `public/_redirects` on Cloudflare Pages.
+Direct route requests are handled by `public/_redirects` on Cloudflare Pages.
 
 ## Current scope
 
 - Vendor directory with URL-backed search, filters, sorting and pagination.
+- Vendor detail pages with identity, risk posture, scheduled follow-ups and full
+  assessment history, reachable by direct URL and browser history.
 - Create, edit and delete vendors with validation, duplicate detection and a
   confirmation step; deleting a vendor also removes its linked assessments.
-- Assessment and reporting views backed by a deterministic demonstration dataset.
+- Assessment register and vendor-level workflows with create, edit and delete,
+  validation and deterministic rating synchronisation from the latest effective
+  review.
+- Reports with region, criticality, risk, outcome and period filters; metrics,
+  risk distribution, regional exposure, activity and filtered CSV exports.
+- CSV exports protect against formula injection, including values prefixed by
+  whitespace, tabs or carriage returns, and handle Unicode, quotes, commas,
+  multiline text and empty cells.
+- Persisted theme, table density, page size, monitoring capacity and saved
+  directory defaults, with explicit reset confirmation and storage-failure
+  feedback.
 - Data-driven regional risk and monitoring capacity visualisations with text
   summaries, empty states and reduced-motion handling.
 - Responsive sidebar navigation, mobile sheet, theme selection and route-level
@@ -94,6 +106,8 @@ workspace to the deterministic demonstration seed.
 
 - Single-user, local-only data with no server-side audit trail or access control.
 - Ratings are simulated and clearly labelled in the interface.
+- Reports and CSV exports are generated from the browser's current local state;
+  report filter selections are session-only and reset on reload.
 - The workspace is a demonstration, not a compliance or procurement system.
 
 ## Verification
