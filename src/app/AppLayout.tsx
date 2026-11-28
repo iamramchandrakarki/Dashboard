@@ -36,7 +36,7 @@ export function AppLayout() {
   const { pathname } = useLocation();
   const { state } = useAppStore();
   const mainRef = useRef<HTMLElement>(null);
-  const isInitialRoute = useRef(true);
+  const lastPathname = useRef(pathname);
 
   useEffect(() => {
     document.documentElement.dataset.density = state.preferences.density;
@@ -56,11 +56,8 @@ export function AppLayout() {
     document.title = `${pageTitle} · Vendor Risk Console`;
     window.scrollTo(0, 0);
 
-    if (isInitialRoute.current) {
-      isInitialRoute.current = false;
-      return;
-    }
-
+    if (lastPathname.current === pathname) return;
+    lastPathname.current = pathname;
     mainRef.current?.focus({ preventScroll: true });
   }, [pathname, state.vendors]);
 

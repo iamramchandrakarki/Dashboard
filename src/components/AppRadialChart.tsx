@@ -14,7 +14,7 @@ export function CapacityRadial({ capacity, usage }: CapacityRadialProps) {
   const dash = fraction * CIRCUMFERENCE;
   const overflow = usage.monitoredCount - capacity;
   const summary = usage.overCapacity
-    ? `Monitoring capacity ${usage.utilization} percent. ${usage.monitoredCount} vendors monitored against ${capacity} slots; capacity exceeded by ${overflow}.`
+    ? `Monitoring capacity ${usage.utilization} percent. ${usage.monitoredCount} vendor${usage.monitoredCount === 1 ? '' : 's'} monitored against ${capacity} slots; capacity exceeded by ${overflow}.`
     : `Monitoring capacity ${usage.utilization} percent. ${usage.used} of ${capacity} slots in use, ${usage.available} available.`;
 
   return (

@@ -26,7 +26,7 @@ export function RiskBadge({ tier, score, className }: RiskBadgeProps) {
       <span aria-hidden='true' className='size-1.5 rounded-full bg-current' />
       <span>{RISK_TIER_LABELS[tier]}</span>
       {typeof score === 'number' && (
-        <span className='border-l border-current/20 pl-1.5 tabular-nums opacity-80'>{score}</span>
+        <span className='border-l border-current/20 pl-1.5 tabular-nums'>{score}</span>
       )}
     </span>
   );

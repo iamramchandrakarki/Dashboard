@@ -85,7 +85,7 @@ export default function OverviewPage() {
           {
             label: 'Monitored vendors',
             value: String(monitored.length),
-            detail: `${monitored.length} active or in review of ${state.vendors.length} vendors`,
+            detail: `${monitored.length} active or in review of ${state.vendors.length} vendor${state.vendors.length === 1 ? '' : 's'}`,
           },
           {
             label: 'High or critical',

@@ -28,7 +28,7 @@ export function Logo({ compact = false, className }: LogoProps) {
 
       {!compact && (
         <span className='flex min-w-0 flex-col leading-none'>
-          <span className='truncate text-[13px] font-semibold tracking-tight'>Vendor Risk</span>
+          <span className='truncate text-[13px] font-semibold tracking-tight'>Vendor Risk</span>{' '}
           <span className='mt-1 text-[9px] font-medium uppercase tracking-[0.2em] text-muted-foreground'>
             Console
           </span>

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ChevronsUpDownIcon, FileTextIcon, SettingsIcon } from 'lucide-react';
 import { APP_USER } from '@/constants';
+import { initials } from '@/lib/format';
 import { UserAvatar } from '@/components/UserAvatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,12 +25,12 @@ export function UserMenu({ compact = false, onNavigate }: UserMenuProps) {
         <Button
           variant='ghost'
           className='h-auto w-full justify-start gap-2.5 px-1.5 py-1.5 text-left group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0'
-          aria-label={`Open workspace menu for ${APP_USER.name}`}
+          aria-label={`Open workspace menu for ${initials(APP_USER.name)} ${APP_USER.name} ${APP_USER.role}`}
         >
-          <UserAvatar name={APP_USER.name} />
+          <UserAvatar name={APP_USER.name} />{' '}
           {!compact && (
             <span className='grid min-w-0 flex-1 leading-tight group-data-[collapsible=icon]:hidden'>
-              <span className='truncate text-xs font-medium'>{APP_USER.name}</span>
+              <span className='truncate text-xs font-medium'>{APP_USER.name}</span>{' '}
               <span className='truncate text-[11px] text-muted-foreground'>{APP_USER.role}</span>
             </span>
           )}

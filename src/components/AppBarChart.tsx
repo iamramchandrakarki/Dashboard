@@ -15,7 +15,7 @@ export function RegionalRiskChart({ data, animate }: RegionalRiskChartProps) {
   const summary = data
     .map(
       (row) =>
-        `${row.region}: ${row.total} vendors; ${row.critical} critical, ${row.high} high, ${row.medium} medium, ${row.low} low`,
+        `${row.region}: ${row.total} vendor${row.total === 1 ? '' : 's'}; ${row.critical} critical, ${row.high} high, ${row.medium} medium, ${row.low} low`,
     )
     .join('. ');
 

@@ -41,7 +41,7 @@ export function AppSidebar() {
           to='/'
           onClick={closeMobile}
           className='flex min-w-0 items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring'
-          aria-label='Vendor Risk Console home'
+          aria-label='Vendor Risk Console'
         >
           <Logo compact={!isMobile && state === 'collapsed'} />
         </Link>
