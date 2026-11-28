@@ -1,8 +1,8 @@
 # Recovery Progress
 
 **Project:** Dashboard / Vendor Risk Console
-**Phase:** 2 — implementation (M0 complete; M1 complete and locally verified)
-**Status:** M1 implemented; checks pass. Branch is local only and has not been pushed, merged or deployed.
+**Phase:** 2 — implementation (M0-M3 complete and locally verified)
+**Status:** M3 implemented; checks pass. Branch is local only and has not been pushed, merged or deployed.
 **Branch:** `feat/dashboard-recovery` (created from `main`, local only)
 **Baseline commit:** `de6a523`
 **Audit date:** 2026-11-28
@@ -455,4 +455,172 @@ navigation, notices and page layouts. `public/_redirects` is copied to `dist/_re
 - The workspace is single-user and frontend-only; there is no authentication, backend audit
   trail or server-side persistence.
 
+
+### M2 — overview dashboard
+
+M2 commits (in order):
+
+| Commit | Scope |
+| --- | --- |
+| `db53ee3` | Regional, capacity and overdue-assessment selectors with unit tests |
+| `68ff310` | Five-metric KPI band, regional stacked risk chart, capacity radial and reduced-motion hook |
+| `b0f6a71` | Overview browser coverage, dark/empty/breakpoint captures and responsive metric layout |
+| `ce4f63d` | Actionable assessment queue correction and follow-up browser assertion |
+
+#### Verification (2026-11-28)
+
+Commands were run from the repository root with the pinned Node 22 toolchain. `dist/` remains
+gitignored and was not committed.
+
+| Command | Result |
+| --- | --- |
+| `npm run typecheck` | **PASS** (exit 0) |
+| `npm run lint` | **PASS** (exit 0), 0 errors and 0 warnings |
+| `npm test` | **PASS**, 9 files and 36 tests after the queue correction |
+| `npm run build` | **PASS**, 1,845 modules transformed, no chunk-size warning |
+| `npm run test:e2e -- --grep-invert "debug mobile layout"` | **PASS**, 19 tracked Chromium tests |
+| `npm audit` | **PASS**, 0 vulnerabilities (0 low, 0 moderate, 0 high, 0 critical) |
+| `npm run preview` + `GET /vendors` | **PASS**, `200 text/html` through the SPA fallback |
+
+Final build output:
+
+```text
+dist/index.html                     1.37 kB │ gzip:   0.63 kB
+dist/assets/index-DEl-7IaX.css     71.05 kB │ gzip:  12.56 kB
+dist/assets/OverviewPage-DujMhQVG.js 9.71 kB │ gzip:  3.20 kB
+dist/assets/index-CTaUbPli.js     404.16 kB │ gzip: 128.68 kB
+lazy route chunks                    0.64–6.39 kB
+✓ built in 1.38s
+```
+
+The entry chunk is effectively unchanged from M1 at 404.16 kB / 128.68 kB gzip. The overview
+route is a 9.71 kB chunk because the regional and capacity charts use semantic CSS/SVG rather
+than importing a charting library. Recharts remains declared for the later analytics milestone
+and is tree-shaken from the current build.
+
+#### Product and accessibility checks
+
+- The overview derives five metrics from application state: monitored vendors, high/critical
+  count, average simulated rating, overdue scheduled assessments and monitoring capacity.
+  Capacity is clamped for the radial and flags portfolios that exceed the configured slots.
+- Regional stacked risk includes all four regions, tier totals and elevated counts. Each bar
+  width is relative to the largest region, with no fixed array indexing.
+- The capacity radial reports used, available and total slots. A full ring shows over-capacity
+  at 100% with an explicit warning rather than a value above the limit.
+- Charts include text summaries in visually hidden captions and labelled figures; the regional
+  rows and tier legend expose every count without relying on colour alone.
+- Light and dark themes were captured at 1440 px. Layout checks pass at 375, 768, 1024 and
+  1440 px; the five-metric band avoids empty grid cells at every breakpoint.
+- `prefers-reduced-motion` removes chart width transitions. The browser test emulates reduced
+  motion and checks the rendered class.
+- An empty stored portfolio shows a restore instruction, zeroed metrics, a regional empty state
+  and a 0% capacity ring instead of stale seed values.
+
+#### Screenshots
+
+- `docs/screenshots/overview-desktop.png` (1440 px, light)
+- `docs/screenshots/overview-dark.png` (1440 px, dark)
+- `docs/screenshots/overview-768.png` (768 px)
+- `docs/screenshots/overview-1024.png` (1024 px)
+- `docs/screenshots/overview-mobile.png` (375 px)
+- `docs/screenshots/overview-empty.png` (empty portfolio)
+- `docs/screenshots/overview-desktop-collapsed.png` (icon rail)
+- `docs/screenshots/overview-mobile-nav.png` (mobile navigation sheet)
+
+#### M2 limitations carried forward
+
+- Vendor detail links wait for `/vendors/:id`, which is implemented in M4. The overview links
+  to the vendor and assessment registers rather than exposing dead routes.
+- The assessment card now prioritises overdue scheduled reviews, then follow-ups. The full
+  assessment register and its filters remain M4 work.
+- Metric updates after vendor create, edit and delete are covered by the M3 browser tests.
+
+The next section records M3, the vendor directory and local CRUD.
+
+### M3 — vendor directory and CRUD
+
+M3 commits (in order):
+
+| Commit | Scope |
+| --- | --- |
+| `6222382` | URL-backed search, filters, sorting, pagination, responsive directory and vendor dialogs |
+| `d5ac51f` | Keyboard dialog coverage and vendor-specific mobile action labels |
+| `c6e1f01` | Multi-word search input preservation and history restoration coverage |
+
+#### Verification (2026-11-28)
+
+Commands were run from the repository root with the pinned Node 22 toolchain. `dist/` remains
+gitignored and was not committed.
+
+| Command | Result |
+| --- | --- |
+| `npm run typecheck` | **PASS** (exit 0) |
+| `npm run lint` | **PASS** (exit 0), 0 errors and 0 warnings |
+| `npm test` | **PASS**, 13 files and 56 tests |
+| `npm run build` | **PASS**, 1,853 modules transformed, no chunk-size warning |
+| `npm run test:e2e -- --grep-invert "debug mobile layout"` | **PASS**, 25 tracked Chromium tests |
+| `npm audit` | **PASS**, 0 vulnerabilities (0 low, 0 moderate, 0 high, 0 critical) |
+
+Production build output:
+
+```text
+dist/index.html                            1.37 kB │ gzip:   0.63 kB
+dist/assets/index-mnBZIsUg.css            75.81 kB │ gzip:  13.19 kB
+dist/assets/VendorsPage-BEJVgR-Y.js       28.63 kB │ gzip:   8.22 kB
+dist/assets/index-CHG7tmo0.js            405.37 kB │ gzip: 129.19 kB
+other lazy route chunks                   0.64–9.91 kB
+✓ built in 1.31s
+```
+
+The directory route is a 28.63 kB / 8.22 kB gzip chunk. The entry chunk grew by 1.21 kB
+from M2 because the dialog, form and directory primitives are shared, while the route chunk
+keeps vendor-management code out of the initial shell. CSS grew by 4.76 kB for the dialog,
+form controls, responsive directory and mobile cards.
+
+#### Product and accessibility checks
+
+- Search covers vendor name, website, category, region, contact name and contact email.
+  It is case-insensitive, trims whitespace and caps input at 100 characters.
+- Risk, region, status and criticality filters combine with search. Sorting covers name,
+  region, criticality, rating, risk and status; every sort has a deterministic default
+  direction and the table exposes `aria-sort`.
+- Search, filters, sort, direction, page and page size are encoded in the URL (`q`, `risk`,
+  `region`, `status`, `criticality`, `sort`, `dir`, `page`, `size`). Invalid values fall back
+  to safe defaults, default values are omitted, and reloading or moving through browser
+  history restores the directory state.
+- Search changes replace the current history entry so every keystroke does not create a new
+  page; filter, sort, page-size and pagination changes push history entries.
+- The table has a desktop presentation and a stacked card presentation below the `md`
+  breakpoint. Cards keep region, criticality, rating, risk and status visible and expose
+  vendor-specific edit/delete names.
+- Create and edit use one validated dialog. Names are trimmed, whitespace-collapsed and
+  limited to 2–80 characters; duplicate names are rejected case-insensitively, excluding the
+  vendor being edited. Website URLs must be valid HTTP(S) URLs without embedded credentials.
+  Category, region, criticality, data access and status are validated against the domain
+  constants; rating is a whole number from 0 to 100; contact email and note length are bounded.
+- Editing preserves `createdAt` and updates `updatedAt`. Deleting asks for confirmation,
+  names the vendor, reports the linked-assessment count and removes those assessments.
+- Dialogs use Radix focus management, labelled fields, inline field errors, a form-level
+  alert, an auto-focused first field and keyboard dismissal. The delete dialog focuses the
+  non-destructive Cancel action by default.
+- Success feedback uses a dismissible status region. Empty, no-results and filter-clear
+  states are explicit; the filter summary reports the total and active-filter count.
+- Local-storage write failures are caught by the provider, surfaced as a warning and do not
+  discard in-memory changes. The failure path is covered by a provider test.
+
+#### Screenshots
+
+- `docs/screenshots/vendors-desktop.png` (1440 px, search/filter/sort/pagination)
+- `docs/screenshots/vendors-mobile.png` (375 px, stacked cards)
+
+#### M3 limitations carried forward
+
+- Vendor detail, assessment history and add-assessment flows start in M4; the directory
+  deliberately has no detail links yet.
+- Search is client-side over the locally stored portfolio. There is no server-side search,
+  authentication or shared audit trail.
+- The rejected untracked diagnostics (`e2e/debug.spec.ts`, `scripts/` and
+  `docs/screenshots/vendors-mobile-viewport.png`) remain outside version control.
+
+The next milestone is M4: vendor detail, assessment history and assessment creation.
 No push, merge, deployment or release publication has been performed.

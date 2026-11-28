@@ -386,6 +386,9 @@ Acceptance: create/edit/delete survive reload; search covers name, website, cate
 filters combine correctly; sorting and pagination are deterministic; keyboard-only flow works;
 validation and destructive confirmation are accessible.
 
+Implementation: `6222382`, `d5ac51f` and `c6e1f01`; verification and screenshots are recorded
+in `docs/RECOVERY_PROGRESS.md`.
+
 ### M4 — Vendor detail and assessments (1.5 days)
 
 Work:

@@ -12,7 +12,7 @@ enterprise workspace.
 
 - React 19, TypeScript and Vite
 - Tailwind CSS 4 and shadcn/ui primitives
-- Recharts (retained for the analytics milestone)
+- Recharts (available for the later analytics milestone; current overview charts use SVG/CSS)
 - React Router for client-side routes
 - Vitest and Testing Library for unit/integration tests
 - Playwright Chromium for browser tests
@@ -36,7 +36,7 @@ The application is a static single-page app. Cloudflare Pages must serve
 | Route | View |
 | --- | --- |
 | `/` | Security overview |
-| `/vendors` | Ranked vendor portfolio |
+| `/vendors` | Searchable, filterable vendor portfolio |
 | `/assessments` | Recent assessment activity |
 | `/reports` | Portfolio reporting summary |
 | `/settings` | Appearance and local data controls |
@@ -47,8 +47,12 @@ route requests are handled by `public/_redirects` on Cloudflare Pages.
 
 ## Current scope
 
-- Read-only vendor, assessment and reporting views backed by a deterministic
-  demonstration dataset.
+- Vendor directory with URL-backed search, filters, sorting and pagination.
+- Create, edit and delete vendors with validation, duplicate detection and a
+  confirmation step; deleting a vendor also removes its linked assessments.
+- Assessment and reporting views backed by a deterministic demonstration dataset.
+- Data-driven regional risk and monitoring capacity visualisations with text
+  summaries, empty states and reduced-motion handling.
 - Responsive sidebar navigation, mobile sheet, theme selection and route-level
   page loading.
 - Versioned local storage with corruption quarantine and an inline reset flow.
