@@ -18,6 +18,7 @@ import {
   type Region,
 } from '@/data/types';
 import { downloadCsv, serializeCsv, type CsvColumn } from '@/lib/csv';
+import { localIsoDate } from '@/lib/dates';
 import { formatDate } from '@/lib/format';
 import {
   RISK_TIERS,
@@ -25,6 +26,7 @@ import {
   averageRating,
   type RiskTier,
 } from '@/lib/risk';
+import { useStableSearchParams } from '@/lib/use-stable-search-params';
 import { useAppStore } from '@/store/app-context';
 import { selectRiskCounts, type VendorWithRisk } from '@/store/selectors';
 import type { Assessment } from '@/data/types';
@@ -33,8 +35,10 @@ import {
   countActiveReportFilters,
   filterReportAssessments,
   filterReportVendors,
+  readReportFilters,
   selectMonthlyActivity,
   validateReportFilters,
+  writeReportFilters,
   type ReportFilters,
 } from './report-filters';
 
@@ -64,7 +68,8 @@ function FilterField({
 
 export default function ReportsPage() {
   const { state } = useAppStore();
-  const [filters, setFilters] = useState<ReportFilters>(EMPTY_REPORT_FILTERS);
+  const [searchParams, setSearchParams] = useStableSearchParams();
+  const filters = readReportFilters(searchParams);
   const [feedback, setFeedback] = useState<string | null>(null);
   const validationError = validateReportFilters(filters);
   const vendors = validationError
@@ -115,12 +120,14 @@ export default function ReportsPage() {
     key: Key,
     value: ReportFilters[Key],
   ) => {
-    setFilters((current) => ({ ...current, [key]: value }));
+    setSearchParams((current) =>
+      writeReportFilters(current, { [key]: value } as Partial<ReportFilters>),
+    );
     setFeedback(null);
   };
 
   const resetFilters = () => {
-    setFilters(EMPTY_REPORT_FILTERS);
+    setSearchParams((current) => writeReportFilters(current, EMPTY_REPORT_FILTERS));
     setFeedback(null);
   };
 
@@ -142,7 +149,7 @@ export default function ReportsPage() {
       { header: 'Last updated', value: (row) => row.updatedAt },
     ];
     downloadCsv(
-      `vendors-${new Date().toISOString().slice(0, 10)}.csv`,
+      `vendors-${localIsoDate()}.csv`,
       serializeCsv(vendors, columns),
     );
     setFeedback(`Exported ${vendors.length} filtered vendor${vendors.length === 1 ? '' : 's'} to CSV.`);
@@ -163,7 +170,7 @@ export default function ReportsPage() {
       },
     ];
     downloadCsv(
-      `assessments-${new Date().toISOString().slice(0, 10)}.csv`,
+      `assessments-${localIsoDate()}.csv`,
       serializeCsv(assessmentRows, columns),
     );
     setFeedback(
@@ -210,7 +217,7 @@ export default function ReportsPage() {
               Report filters
             </h2>
             <p className='mt-1 text-xs text-muted-foreground'>
-              Vendor filters also scope assessment activity and both CSV exports.
+              Filters are saved in the URL and scope assessment activity and both CSV exports.
             </p>
           </div>
           <div className='flex items-center gap-3 text-[11px] text-muted-foreground'>
@@ -371,7 +378,7 @@ export default function ReportsPage() {
           {
             label: 'Assessment records',
             value: String(assessments.length),
-            detail: `${assessedVendorCount} vendors assessed in scope`,
+            detail: `${assessedVendorCount} vendor${assessedVendorCount === 1 ? '' : 's'} assessed in scope`,
           },
           {
             label: 'Follow-ups open',
@@ -476,6 +483,7 @@ export default function ReportsPage() {
         </ul>
         <div className='hidden overflow-x-auto sm:block'>
           <table className='w-full text-left text-xs'>
+            <caption className='sr-only'>Regional exposure by operating region</caption>
             <thead className='bg-muted/40 text-[10px] uppercase tracking-wide text-muted-foreground'>
               <tr>
                 <th className='px-5 py-2.5 font-medium'>Region</th>

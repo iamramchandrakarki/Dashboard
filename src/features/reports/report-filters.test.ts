@@ -5,8 +5,10 @@ import {
   countActiveReportFilters,
   filterReportAssessments,
   filterReportVendors,
+  readReportFilters,
   selectMonthlyActivity,
   validateReportFilters,
+  writeReportFilters,
 } from './report-filters';
 
 const seed = createSeedData();
@@ -70,6 +72,61 @@ describe('report filters', () => {
         to: '2026-01-01',
       }),
     ).toMatch(/on or before/);
+  });
+
+  it('reads valid report query parameters and ignores malformed values', () => {
+    expect(
+      readReportFilters(
+        new URLSearchParams(
+          'region=Europe&criticality=tier-1&risk=high&outcome=follow-up&from=2026-01-01&to=2026-12-31',
+        ),
+      ),
+    ).toEqual({
+      region: 'Europe',
+      criticality: 'tier-1',
+      risk: 'high',
+      assessmentStatus: 'follow-up',
+      from: '2026-01-01',
+      to: '2026-12-31',
+    });
+
+    expect(
+      readReportFilters(
+        new URLSearchParams(
+          'region=Mars&criticality=tier-9&risk=urgent&outcome=unknown&from=2026-02-30&to=soon',
+        ),
+      ),
+    ).toEqual(EMPTY_REPORT_FILTERS);
+  });
+
+  it('writes only non-default report filters to the URL', () => {
+    expect(writeReportFilters(new URLSearchParams(), EMPTY_REPORT_FILTERS).toString()).toBe('');
+
+    const params = writeReportFilters(
+      new URLSearchParams('region=North America&risk=low&from=2025-01-01'),
+      {
+        region: 'Europe',
+        criticality: 'tier-1',
+        risk: 'high',
+        assessmentStatus: 'follow-up',
+        from: '2026-01-01',
+        to: '2026-12-31',
+      },
+    );
+
+    expect(params.toString()).toBe(
+      'region=Europe&criticality=tier-1&risk=high&outcome=follow-up&from=2026-01-01&to=2026-12-31',
+    );
+    expect(readReportFilters(params)).toMatchObject({ region: 'Europe', to: '2026-12-31' });
+  });
+
+  it('preserves reversed date ranges for validation instead of dropping them', () => {
+    const params = new URLSearchParams('from=2026-12-01&to=2026-01-01');
+    expect(readReportFilters(params)).toMatchObject({
+      from: '2026-12-01',
+      to: '2026-01-01',
+    });
+    expect(validateReportFilters(readReportFilters(params))).toMatch(/on or before/);
   });
 
   it('counts active filters and groups recent monthly activity', () => {

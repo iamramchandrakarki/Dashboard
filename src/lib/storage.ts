@@ -12,6 +12,7 @@ import {
   type Preferences,
   type Vendor,
 } from '@/data/types';
+import { isValidEmail } from '@/lib/email';
 import { isSafeExternalUrl } from '@/lib/url';
 
 export const DATA_STORAGE_KEY = 'vrc:data:v1';
@@ -39,6 +40,10 @@ function isOneOf<T extends string>(options: readonly T[], value: unknown): value
   return typeof value === 'string' && (options as readonly string[]).includes(value);
 }
 
+function isSafeId(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,63}$/i.test(value);
+}
+
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
@@ -51,15 +56,14 @@ function isIsoDate(value: unknown): value is string {
 }
 
 function isRating(value: unknown): value is number {
-  return isFiniteNumber(value) && value >= 0 && value <= 100;
+  return isFiniteNumber(value) && Number.isInteger(value) && value >= 0 && value <= 100;
 }
 
 function isVendor(value: unknown): value is Vendor {
   if (!isRecord(value)) return false;
 
   return (
-    typeof value.id === 'string' &&
-    value.id.length > 0 &&
+    isSafeId(value.id) &&
     typeof value.name === 'string' &&
     value.name.length > 0 &&
     typeof value.website === 'string' &&
@@ -71,7 +75,9 @@ function isVendor(value: unknown): value is Vendor {
     isOneOf(VENDOR_STATUSES, value.status) &&
     isRating(value.rating) &&
     typeof value.contactName === 'string' &&
+    value.contactName.trim().length > 0 &&
     typeof value.contactEmail === 'string' &&
+    isValidEmail(value.contactEmail) &&
     typeof value.notes === 'string' &&
     isIsoDate(value.createdAt) &&
     isIsoDate(value.updatedAt)
@@ -82,10 +88,8 @@ function isAssessment(value: unknown): value is Assessment {
   if (!isRecord(value)) return false;
 
   return (
-    typeof value.id === 'string' &&
-    value.id.length > 0 &&
-    typeof value.vendorId === 'string' &&
-    value.vendorId.length > 0 &&
+    isSafeId(value.id) &&
+    isSafeId(value.vendorId) &&
     isIsoDate(value.assessedAt) &&
     typeof value.assessor === 'string' &&
     isRating(value.rating) &&
@@ -227,18 +231,44 @@ function loadRawData(): LoadResult {
     };
   }
 
-  const vendors = parsed.vendors.filter(isVendor);
-  const vendorIds = new Set(vendors.map((vendor) => vendor.id));
-  const allAssessments = parsed.assessments.filter(isAssessment);
-  const assessments = allAssessments.filter((assessment) => vendorIds.has(assessment.vendorId));
+  const vendors: Vendor[] = [];
+  const vendorIds = new Set<string>();
+
+  for (const value of parsed.vendors) {
+    if (!isVendor(value) || vendorIds.has(value.id)) continue;
+    vendorIds.add(value.id);
+    vendors.push(value);
+  }
+
+  const assessments: Assessment[] = [];
+  const assessmentIds = new Set<string>();
+
+  for (const value of parsed.assessments) {
+    if (
+      !isAssessment(value) ||
+      assessmentIds.has(value.id) ||
+      !vendorIds.has(value.vendorId)
+    ) {
+      continue;
+    }
+    assessmentIds.add(value.id);
+    assessments.push(value);
+  }
+
   const preferences = readPreferences(seed.preferences);
   const droppedVendors = parsed.vendors.length - vendors.length;
   const droppedAssessments = parsed.assessments.length - assessments.length;
   const warnings: string[] = [];
 
   if (preferences.warning) warnings.push(preferences.warning);
-  if (droppedVendors > 0) warnings.push('Some vendor records could not be read and were omitted.');
-  if (droppedAssessments > 0) warnings.push('Some assessment records were invalid or linked to a missing vendor and were omitted.');
+  if (droppedVendors > 0) {
+    warnings.push('Some invalid or duplicate vendor records were omitted.');
+  }
+  if (droppedAssessments > 0) {
+    warnings.push(
+      'Some assessment records were invalid, duplicated or linked to a missing vendor and were omitted.',
+    );
+  }
 
   return {
     data: { vendors, assessments, preferences: preferences.preferences },

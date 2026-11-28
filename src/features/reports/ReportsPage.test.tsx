@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { downloadCsv } from '@/lib/csv';
 import { AppStoreProvider } from '@/store/AppStoreProvider';
 import ReportsPage from './ReportsPage';
@@ -11,13 +11,19 @@ vi.mock('@/lib/csv', async (importOriginal) => {
   return { ...actual, downloadCsv: vi.fn() };
 });
 
-function renderPage() {
+function LocationProbe() {
+  const location = useLocation();
+  return <div data-testid='location'>{location.search}</div>;
+}
+
+function renderPage(initialEntries: string[] = ['/reports']) {
   return {
     user: userEvent.setup(),
     ...render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={initialEntries}>
         <AppStoreProvider>
           <ReportsPage />
+          <LocationProbe />
         </AppStoreProvider>
       </MemoryRouter>,
     ),
@@ -77,6 +83,37 @@ describe('reports workspace', () => {
     expect(
       screen.getByText('No high or critical risk vendors match these filters.'),
     ).toBeInTheDocument();
+  });
+
+  it('restores report filters from the URL and keeps changes in the query string', async () => {
+    const { user } = renderPage([
+      '/reports?region=Europe&criticality=tier-1&risk=high&outcome=follow-up&from=2026-01-01&to=2026-12-31',
+    ]);
+
+    expect(screen.getByLabelText('Region')).toHaveValue('Europe');
+    expect(screen.getByLabelText('Criticality')).toHaveValue('tier-1');
+    expect(screen.getByLabelText('Risk tier')).toHaveValue('high');
+    expect(screen.getByLabelText('Assessment outcome')).toHaveValue('follow-up');
+    expect(screen.getByLabelText('Period from')).toHaveValue('2026-01-01');
+    expect(screen.getByLabelText('Period to')).toHaveValue('2026-12-31');
+    await user.selectOptions(screen.getByLabelText('Risk tier'), 'all');
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        '?region=Europe&criticality=tier-1&outcome=follow-up&from=2026-01-01&to=2026-12-31',
+      );
+    });
+  });
+
+  it('ignores malformed report query parameters without an error', () => {
+    renderPage([
+      '/reports?region=Mars&criticality=tier-9&risk=urgent&outcome=unknown&from=2026-02-30&to=soon',
+    ]);
+
+    expect(screen.getByLabelText('Region')).toHaveValue('all');
+    expect(screen.getByLabelText('Risk tier')).toHaveValue('all');
+    expect(screen.getByLabelText('Period from')).toHaveValue('');
+    expect(screen.getByText(/24 vendors and \d+ assessments in scope/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('clears report filters back to the full portfolio', async () => {

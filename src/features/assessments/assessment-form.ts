@@ -4,7 +4,7 @@ import {
   type AssessmentStatus,
   type Vendor,
 } from '@/data/types';
-import { isValidIsoDate } from '@/lib/dates';
+import { isValidIsoDate, localIsoDate } from '@/lib/dates';
 
 export type AssessmentFormValues = {
   vendorId: string;
@@ -38,7 +38,7 @@ function collapseWhitespace(value: string): string {
 
 export function emptyAssessmentFormValues(
   vendorId = '',
-  assessedAt = new Date().toISOString().slice(0, 10),
+  assessedAt = localIsoDate(),
   status: AssessmentStatus = 'completed',
 ): AssessmentFormValues {
   return {
@@ -67,7 +67,7 @@ export function toAssessmentFormValues(
 export function validateAssessmentForm(
   values: AssessmentFormValues,
   vendors: readonly Vendor[],
-  today = new Date().toISOString().slice(0, 10),
+  today = localIsoDate(),
 ): AssessmentValidation {
   const errors: AssessmentFormErrors = {};
   const vendorId = values.vendorId;

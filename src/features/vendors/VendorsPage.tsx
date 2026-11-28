@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronLeftIcon,
   ChevronRightIcon, PencilIcon, PlusIcon, SearchIcon, Trash2Icon, XIcon,
@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/Page';
 import { RiskBadge } from '@/components/RiskBadge';
 import { VendorStatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
+import { useStableSearchParams } from '@/lib/use-stable-search-params';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -113,7 +114,7 @@ function FilterSelect({
 export default function VendorsPage() {
   const { state } = useAppStore();
   const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useStableSearchParams();
   const defaults = {
     region: state.preferences.defaultRegion,
     criticality: state.preferences.defaultCriticality,

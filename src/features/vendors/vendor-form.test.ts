@@ -93,7 +93,7 @@ describe('vendor form validation', () => {
         status: '',
         rating: '101',
         contactName: '',
-        contactEmail: 'invalid',
+        contactEmail: 'sam@example.com?bcc=attacker',
         notes: 'x'.repeat(501),
       }),
       seed.vendors,

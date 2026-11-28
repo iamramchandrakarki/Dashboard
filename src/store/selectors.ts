@@ -6,6 +6,7 @@ import {
   type Vendor,
 } from '@/data/types';
 import { compareAssessmentsNewest } from '@/lib/assessments';
+import { localIsoDate } from '@/lib/dates';
 import { calculateRiskScore, getRiskTier, type RiskTier } from '@/lib/risk';
 
 export type VendorWithRisk = Vendor & { riskScore: number; riskTier: RiskTier };
@@ -123,7 +124,7 @@ export function selectOverdueAssessments(
   assessments: readonly Assessment[],
   today = new Date(),
 ): Assessment[] {
-  const todayIso = today.toISOString().slice(0, 10);
+  const todayIso = localIsoDate(today);
 
   return assessments.filter(
     (assessment) =>
@@ -140,7 +141,7 @@ export function selectAssessmentQueue(
   today = new Date(),
   limit = 5,
 ): AssessmentQueueItem[] {
-  const todayIso = today.toISOString().slice(0, 10);
+  const todayIso = localIsoDate(today);
   const names = new Map(data.vendors.map((vendor) => [vendor.id, vendor.name]));
   const toItem = (
     assessment: Assessment,

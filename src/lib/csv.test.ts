@@ -1,5 +1,21 @@
-import { describe, expect, it } from 'vitest';
-import { escapeCsvCell, serializeCsv } from './csv';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { downloadCsv, escapeCsvCell, serializeCsv } from './csv';
+
+const originalCreateObjectURL = URL.createObjectURL;
+const originalRevokeObjectURL = URL.revokeObjectURL;
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  Object.defineProperty(URL, 'createObjectURL', {
+    configurable: true,
+    value: originalCreateObjectURL,
+  });
+  Object.defineProperty(URL, 'revokeObjectURL', {
+    configurable: true,
+    value: originalRevokeObjectURL,
+  });
+});
 
 describe('CSV serialization', () => {
   it('writes a BOM, a header and CRLF rows', () => {
@@ -34,6 +50,7 @@ describe('CSV serialization', () => {
     expect(escapeCsvCell('\t\t=SUM(A1)')).toBe("'\t\t=SUM(A1)");
     expect(escapeCsvCell('\r\n=SUM(A1)')).toBe('"\'\r\n=SUM(A1)"');
     expect(escapeCsvCell(' \t @cmd')).toBe("' \t @cmd");
+    expect(escapeCsvCell('\uFEFF=SUM(A1)')).toBe("'\uFEFF=SUM(A1)");
     expect(escapeCsvCell('safe=SUM(A1)')).toBe('safe=SUM(A1)');
   });
 
@@ -49,6 +66,35 @@ describe('CSV serialization', () => {
         ],
       ),
     ).toBe('\uFEFFName,Note\r\nZoë 東京,"line one\nline two"\r\n');
+  });
+
+  it('keeps the CSV object URL alive until after the download click', () => {
+    vi.useFakeTimers();
+    const createObjectURL = vi.fn(() => 'blob:vendor-csv');
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: createObjectURL,
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      value: revokeObjectURL,
+    });
+    let linkWasConnected = false;
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(
+      function (this: HTMLAnchorElement) {
+        linkWasConnected = this.isConnected;
+      },
+    );
+
+    downloadCsv('vendors.csv', 'Vendor\r\nAster Cloud\r\n');
+
+    expect(createObjectURL).toHaveBeenCalledOnce();
+    expect(linkWasConnected).toBe(true);
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:vendor-csv');
+    expect(document.querySelector('a[download]')).toBeNull();
   });
 
   it('handles empty values', () => {

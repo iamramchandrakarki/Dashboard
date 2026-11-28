@@ -17,6 +17,7 @@ import {
   type Assessment,
   type AssessmentStatus,
 } from '@/data/types';
+import { localIsoDate } from '@/lib/dates';
 import { createId } from '@/lib/id';
 import { useAppStore } from '@/store/app-context';
 import {
@@ -56,7 +57,7 @@ export function AssessmentFormDialog({
       ? toAssessmentFormValues(assessment)
       : emptyAssessmentFormValues(
           defaultVendorId ?? state.vendors[0]?.id ?? '',
-          new Date().toISOString().slice(0, 10),
+          localIsoDate(),
           defaultStatus,
         ),
   );
@@ -80,7 +81,7 @@ export function AssessmentFormDialog({
       return;
     }
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localIsoDate();
     const nextAssessment: Assessment = {
       ...result.draft,
       id: assessment?.id ?? createId('asm'),

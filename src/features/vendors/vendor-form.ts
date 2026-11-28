@@ -6,6 +6,7 @@ import {
   VENDOR_STATUSES,
   type Vendor,
 } from '@/data/types';
+import { isValidEmail } from '@/lib/email';
 import { normalizeExternalUrl } from '@/lib/url';
 
 export type VendorFormValues = {
@@ -69,10 +70,6 @@ function isOneOf<T extends string>(
   value: string,
 ): value is T {
   return (options as readonly string[]).includes(value);
-}
-
-function isValidEmail(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
 export function validateVendorForm(

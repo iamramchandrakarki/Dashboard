@@ -1,4 +1,7 @@
 import {
+  ASSESSMENT_STATUSES,
+  CRITICALITY_TIERS,
+  REGIONS,
   type Assessment,
   type AssessmentStatus,
   type CriticalityTier,
@@ -6,7 +9,7 @@ import {
   type Vendor,
 } from '@/data/types';
 import { isValidIsoDate } from '@/lib/dates';
-import type { RiskTier } from '@/lib/risk';
+import { RISK_TIERS, type RiskTier } from '@/lib/risk';
 import { withRisk, type VendorWithRisk } from '@/store/selectors';
 
 export type ReportFilters = {
@@ -26,6 +29,52 @@ export const EMPTY_REPORT_FILTERS: ReportFilters = {
   from: '',
   to: '',
 };
+
+function isOneOf<T extends string>(
+  options: readonly T[],
+  value: string | null,
+): value is T {
+  return value !== null && (options as readonly string[]).includes(value);
+}
+
+export function readReportFilters(searchParams: URLSearchParams): ReportFilters {
+  const regionParam = searchParams.get('region');
+  const criticalityParam = searchParams.get('criticality');
+  const riskParam = searchParams.get('risk');
+  const outcomeParam = searchParams.get('outcome');
+  const fromParam = searchParams.get('from') ?? '';
+  const toParam = searchParams.get('to') ?? '';
+
+  return {
+    region: isOneOf(REGIONS, regionParam) ? regionParam : 'all',
+    criticality: isOneOf(CRITICALITY_TIERS, criticalityParam)
+      ? criticalityParam
+      : 'all',
+    risk: isOneOf(RISK_TIERS, riskParam) ? riskParam : 'all',
+    assessmentStatus: isOneOf(ASSESSMENT_STATUSES, outcomeParam)
+      ? outcomeParam
+      : 'all',
+    from: isValidIsoDate(fromParam) ? fromParam : '',
+    to: isValidIsoDate(toParam) ? toParam : '',
+  };
+}
+
+export function writeReportFilters(
+  current: URLSearchParams,
+  patch: Partial<ReportFilters>,
+): URLSearchParams {
+  const next = { ...readReportFilters(current), ...patch };
+  const params = new URLSearchParams();
+
+  if (next.region !== 'all') params.set('region', next.region);
+  if (next.criticality !== 'all') params.set('criticality', next.criticality);
+  if (next.risk !== 'all') params.set('risk', next.risk);
+  if (next.assessmentStatus !== 'all') params.set('outcome', next.assessmentStatus);
+  if (next.from && isValidIsoDate(next.from)) params.set('from', next.from);
+  if (next.to && isValidIsoDate(next.to)) params.set('to', next.to);
+
+  return params;
+}
 
 export function validateReportFilters(filters: ReportFilters): string | null {
   if (filters.from && !isValidIsoDate(filters.from)) {

@@ -40,7 +40,10 @@ export function downloadCsv(filename: string, contents: string): void {
   link.href = url;
   link.download = filename;
   link.rel = 'noopener';
+  document.body.appendChild(link);
   link.click();
+  link.remove();
 
-  URL.revokeObjectURL(url);
+  // Firefox and Safari need the object URL to outlive the click task.
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }

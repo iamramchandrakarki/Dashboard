@@ -87,6 +87,18 @@ describe('overview selectors', () => {
     });
   });
 
+  it('uses the local calendar day for overdue reviews', () => {
+    const endOfLocalDay = new Date(2026, 10, 28, 23, 30);
+    expect(
+      selectOverdueAssessments(seed.assessments, endOfLocalDay),
+    ).toHaveLength(4);
+    expect(
+      selectAssessmentQueue(seed, endOfLocalDay, 5).filter(
+        (item) => item.queueReason === 'overdue',
+      ),
+    ).toHaveLength(4);
+  });
+
   it('counts only scheduled assessments whose date has passed', () => {
     const overdue = selectOverdueAssessments(
       seed.assessments,

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   ArrowDownIcon,
   ArrowUpDownIcon,
@@ -25,6 +25,7 @@ import {
   type PageSize,
 } from '@/data/types';
 import { formatDate } from '@/lib/format';
+import { useStableSearchParams } from '@/lib/use-stable-search-params';
 import { useAppStore } from '@/store/app-context';
 import { selectAssessmentsWithVendors, type AssessmentWithVendor } from '@/store/selectors';
 import { AssessmentFormDialog } from './AssessmentFormDialog';
@@ -201,7 +202,7 @@ function RowActions({
 export default function AssessmentsPage() {
   const { state } = useAppStore();
   const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useStableSearchParams();
   const pageSize = state.preferences.pageSize;
   const defaultStatus = state.preferences.defaultAssessmentStatus;
   const urlQuery = readAssessmentDirectoryQuery(searchParams, pageSize, defaultStatus);

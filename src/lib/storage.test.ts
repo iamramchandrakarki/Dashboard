@@ -113,6 +113,52 @@ describe('application storage', () => {
     expect(result.data.assessments.some((assessment) => assessment.id === 'asm-orphan')).toBe(false);
   });
 
+  it('drops duplicate ids and invalid contact emails', () => {
+    const data = createSeedData();
+    const duplicateVendor = {
+      ...data.vendors[0],
+      name: 'Duplicate Vendor Record',
+    };
+    const duplicateAssessment = { ...data.assessments[0] };
+    const invalidEmail = {
+      ...data.vendors[1],
+      id: 'ven-invalid-email',
+      name: 'Invalid Email Vendor',
+      contactEmail: 'sam@example.com?bcc=attacker',
+    };
+    const invalidId = {
+      ...data.vendors[2],
+      id: '../../settings',
+      name: 'Invalid Id Vendor',
+    };
+    const invalidRating = {
+      ...data.vendors[3],
+      id: 'ven-invalid-rating',
+      name: 'Fractional Rating Vendor',
+      rating: 80.5,
+    };
+    window.localStorage.setItem(
+      DATA_STORAGE_KEY,
+      JSON.stringify({
+        schemaVersion: 1,
+        vendors: [...data.vendors, duplicateVendor, invalidEmail, invalidId, invalidRating],
+        assessments: [...data.assessments, duplicateAssessment],
+      }),
+    );
+
+    const result = loadAppData();
+    expect(result.source).toBe('storage');
+    expect(result.data.vendors).toHaveLength(data.vendors.length);
+    expect(result.data.assessments).toHaveLength(data.assessments.length);
+    expect(
+      result.data.vendors.filter((vendor) => vendor.id === data.vendors[0].id),
+    ).toHaveLength(1);
+    expect(result.data.vendors.some((vendor) => vendor.id === 'ven-invalid-email')).toBe(false);
+    expect(result.data.vendors.some((vendor) => vendor.id === '../../settings')).toBe(false);
+    expect(result.data.vendors.some((vendor) => vendor.id === 'ven-invalid-rating')).toBe(false);
+    expect(result.warning).toContain('omitted');
+  });
+
   it('falls back safely when reads fail', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new DOMException('blocked');

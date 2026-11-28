@@ -22,6 +22,7 @@ import {
   VENDOR_STATUS_LABELS,
   type Vendor,
 } from '@/data/types';
+import { localIsoDate } from '@/lib/dates';
 import { createId } from '@/lib/id';
 import { useAppStore } from '@/store/app-context';
 import {
@@ -76,7 +77,7 @@ export function VendorFormDialog({
       return;
     }
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localIsoDate();
     const nextVendor: Vendor = {
       ...result.draft,
       id: vendor?.id ?? createId('ven'),
