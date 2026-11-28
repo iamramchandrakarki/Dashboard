@@ -1,14 +1,23 @@
+import { MonitorIcon, MoonIcon, SunIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useTheme } from '@/components/theme-context';
-import { MoonIcon, SunIcon, MonitorIcon, CheckIcon } from 'lucide-react';
+import { isTheme } from '@/lib/theme';
 
-export const ThemeToggle = () => {
+const OPTIONS = [
+  { value: 'light', label: 'Light', Icon: SunIcon },
+  { value: 'dark', label: 'Dark', Icon: MoonIcon },
+  { value: 'system', label: 'System', Icon: MonitorIcon },
+] as const;
+
+export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
 
   return (
@@ -17,35 +26,30 @@ export const ThemeToggle = () => {
         <Button
           variant='ghost'
           size='icon'
-          aria-label='Toggle theme'
+          className='relative size-9'
+          aria-label='Change color theme'
         >
-          <SunIcon className='scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90' />
-          <MoonIcon className='absolute scale-0 -rotate-90 transition-all dark:scale-100 dark:rotate-0' />
+          <SunIcon className='size-4 scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90' />
+          <MoonIcon className='absolute size-4 scale-0 -rotate-90 transition-all dark:scale-100 dark:rotate-0' />
         </Button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent
-        align='end'
-        className='w-40'
-      >
-        <DropdownMenuItem onClick={() => setTheme('light')}>
-          <SunIcon />
-          <span>Light</span>
-          {theme === 'light' && <CheckIcon className='ms-auto' />}
-        </DropdownMenuItem>
-
-        <DropdownMenuItem onClick={() => setTheme('dark')}>
-          <MoonIcon />
-          <span>Dark</span>
-          {theme === 'dark' && <CheckIcon className='ms-auto' />}
-        </DropdownMenuItem>
-
-        <DropdownMenuItem onClick={() => setTheme('system')}>
-          <MonitorIcon />
-          <span>System</span>
-          {theme === 'system' && <CheckIcon className='ms-auto' />}
-        </DropdownMenuItem>
+      <DropdownMenuContent align='end' className='w-44'>
+        <DropdownMenuLabel>Appearance</DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={theme}
+          onValueChange={(value) => {
+            if (isTheme(value)) setTheme(value);
+          }}
+        >
+          {OPTIONS.map((option) => (
+            <DropdownMenuRadioItem key={option.value} value={option.value}>
+              <option.Icon />
+              <span>{option.label}</span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );
-};
+}
