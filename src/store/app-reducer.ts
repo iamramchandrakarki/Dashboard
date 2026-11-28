@@ -1,4 +1,5 @@
 import type { AppData, Assessment, Preferences, Vendor } from '@/data/types';
+import { synchronizeVendorRatings } from '@/lib/assessments';
 
 export type AppAction =
   | { type: 'vendor/upsert'; vendor: Vendor }
@@ -12,11 +13,16 @@ export function appReducer(state: AppData, action: AppAction): AppData {
   switch (action.type) {
     case 'vendor/upsert': {
       const exists = state.vendors.some((vendor) => vendor.id === action.vendor.id);
-      const vendors = exists
+      const nextVendors = exists
         ? state.vendors.map((vendor) =>
             vendor.id === action.vendor.id ? action.vendor : vendor,
           )
         : [...state.vendors, action.vendor];
+      const vendors = synchronizeVendorRatings(
+        nextVendors,
+        state.assessments,
+        new Set([action.vendor.id]),
+      );
 
       return { ...state, vendors };
     }
@@ -38,16 +44,44 @@ export function appReducer(state: AppData, action: AppAction): AppData {
 
       if (!vendorExists) return state;
 
-      return { ...state, assessments: [...state.assessments, action.assessment] };
+      const existing = state.assessments.find(
+        (assessment) => assessment.id === action.assessment.id,
+      );
+      const affectedVendors = new Set([action.assessment.vendorId]);
+      if (existing) affectedVendors.add(existing.vendorId);
+
+      const assessments = existing
+        ? state.assessments.map((assessment) =>
+            assessment.id === action.assessment.id
+              ? action.assessment
+              : assessment,
+          )
+        : [...state.assessments, action.assessment];
+      const vendors = synchronizeVendorRatings(
+        state.vendors,
+        assessments,
+        affectedVendors,
+      );
+
+      return { ...state, assessments, vendors };
     }
 
     case 'assessment/delete': {
-      return {
-        ...state,
-        assessments: state.assessments.filter(
-          (assessment) => assessment.id !== action.assessmentId,
-        ),
-      };
+      const existing = state.assessments.find(
+        (assessment) => assessment.id === action.assessmentId,
+      );
+      if (!existing) return state;
+
+      const assessments = state.assessments.filter(
+        (assessment) => assessment.id !== action.assessmentId,
+      );
+      const vendors = synchronizeVendorRatings(
+        state.vendors,
+        assessments,
+        new Set([existing.vendorId]),
+      );
+
+      return { ...state, assessments, vendors };
     }
 
     case 'preferences/update': {

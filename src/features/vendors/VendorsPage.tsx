@@ -317,7 +317,13 @@ export default function VendorsPage() {
                     {pagination.rows.map((vendor) => (
                       <tr key={vendor.id} className='transition-colors hover:bg-muted/30'>
                         <td className='max-w-[280px] px-5 py-3.5'>
-                          <p className='truncate font-medium'>{vendor.name}</p>
+                          <Link
+                            to={`/vendors/${vendor.id}`}
+                            state={{ from: `${location.pathname}${location.search}` }}
+                            className='block truncate font-medium underline-offset-4 hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                          >
+                            {vendor.name}
+                          </Link>
                           <p className='truncate text-[11px] text-muted-foreground'>{vendor.category}</p>
                         </td>
                         <td className='whitespace-nowrap px-4 py-3.5 text-xs text-muted-foreground'>{vendor.region}</td>
@@ -347,7 +353,15 @@ export default function VendorsPage() {
                 <article key={vendor.id} className='rounded-xl border bg-card p-4 shadow-xs'>
                   <div className='flex items-start justify-between gap-3'>
                     <div className='min-w-0'>
-                      <h2 className='truncate text-sm font-semibold'>{vendor.name}</h2>
+                      <h2 className='truncate text-sm font-semibold'>
+                        <Link
+                          to={`/vendors/${vendor.id}`}
+                          state={{ from: `${location.pathname}${location.search}` }}
+                          className='underline-offset-4 hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                        >
+                          {vendor.name}
+                        </Link>
+                      </h2>
                       <p className='mt-0.5 text-[11px] text-muted-foreground'>{vendor.category}</p>
                     </div>
                     <RiskBadge tier={vendor.riskTier} score={vendor.riskScore} />
@@ -386,6 +400,12 @@ export default function VendorsPage() {
         <VendorFormDialog
           key={formState.mode === 'edit' ? formState.vendor.id : 'new-vendor'}
           vendor={formState.mode === 'edit' ? formState.vendor : undefined}
+          hasAssessments={
+            formState.mode === 'edit' &&
+            state.assessments.some(
+              (assessment) => assessment.vendorId === formState.vendor.id,
+            )
+          }
           onClose={() => setFormState(null)}
           onSaved={setFeedback}
         />

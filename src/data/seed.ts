@@ -1,3 +1,4 @@
+import { latestEffectiveAssessment } from '@/lib/assessments';
 import {
   type AppData,
   type Assessment,
@@ -108,11 +109,11 @@ function createVendors(): Vendor[] {
 }
 
 function createAssessments(vendors: readonly Vendor[]): Assessment[] {
-  return Array.from({ length: 40 }, (_, index) => {
+  const assessments = Array.from({ length: 40 }, (_, index) => {
     const vendor = vendors[index % vendors.length];
     const delta = ((index % 5) - 2) * 2;
     const rating = Math.min(98, Math.max(35, vendor.rating + delta));
-    const status =
+    const status: Assessment['status'] =
       index % 11 === 0 ? 'scheduled' : index % 7 === 0 ? 'follow-up' : 'completed';
     const assessedAt = dateOffset('2026-01-12', index * 7);
 
@@ -127,6 +128,14 @@ function createAssessments(vendors: readonly Vendor[]): Assessment[] {
       createdAt: assessedAt,
     };
   });
+
+  // The newest effective review is the source of truth for the current rating.
+  for (const vendor of vendors) {
+    const latest = latestEffectiveAssessment(assessments, vendor.id);
+    if (latest) latest.rating = vendor.rating;
+  }
+
+  return assessments;
 }
 
 export function createSeedData(): AppData {
@@ -139,6 +148,8 @@ export function createSeedData(): AppData {
       pageSize: 10,
       defaultRegion: 'all',
       defaultCriticality: 'all',
+      defaultAssessmentStatus: 'all',
+      density: 'comfortable',
       monitoringCapacity: 30,
     },
   };

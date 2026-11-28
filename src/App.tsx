@@ -6,6 +6,7 @@ import { AppStoreProvider } from '@/store/AppStoreProvider';
 
 const OverviewPage = lazy(() => import('@/features/overview/OverviewPage'));
 const VendorsPage = lazy(() => import('@/features/vendors/VendorsPage'));
+const VendorDetailPage = lazy(() => import('@/features/vendors/VendorDetailPage'));
 const AssessmentsPage = lazy(() => import('@/features/assessments/AssessmentsPage'));
 const ReportsPage = lazy(() => import('@/features/reports/ReportsPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
@@ -20,6 +21,7 @@ export default function App() {
             <Route element={<AppLayout />}>
               <Route index element={<OverviewPage />} />
               <Route path='vendors' element={<VendorsPage />} />
+              <Route path='vendors/:id' element={<VendorDetailPage />} />
               <Route path='assessments' element={<AssessmentsPage />} />
               <Route path='reports' element={<ReportsPage />} />
               <Route path='settings' element={<SettingsPage />} />

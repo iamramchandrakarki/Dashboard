@@ -3,6 +3,7 @@ import {
   ASSESSMENT_STATUSES,
   CRITICALITY_TIERS,
   DATA_ACCESS_LEVELS,
+  DENSITY_OPTIONS,
   REGIONS,
   VENDOR_CATEGORIES,
   VENDOR_STATUSES,
@@ -94,18 +95,37 @@ function isAssessment(value: unknown): value is Assessment {
   );
 }
 
-function isPreferences(value: unknown): value is Preferences {
-  if (!isRecord(value)) return false;
+function normalizePreferences(
+  value: unknown,
+  fallback: Preferences,
+): Preferences | null {
+  if (!isRecord(value)) return null;
 
-  return (
+  const hasBasePreferences =
     (value.pageSize === 10 || value.pageSize === 25 || value.pageSize === 50) &&
     (value.defaultRegion === 'all' || isOneOf(REGIONS, value.defaultRegion)) &&
     (value.defaultCriticality === 'all' || isOneOf(CRITICALITY_TIERS, value.defaultCriticality)) &&
     isFiniteNumber(value.monitoringCapacity) &&
     Number.isInteger(value.monitoringCapacity) &&
     value.monitoringCapacity > 0 &&
-    value.monitoringCapacity <= 100
-  );
+    value.monitoringCapacity <= 100;
+
+  if (!hasBasePreferences) return null;
+
+  return {
+    pageSize: value.pageSize as Preferences['pageSize'],
+    defaultRegion: value.defaultRegion as Preferences['defaultRegion'],
+    defaultCriticality: value.defaultCriticality as Preferences['defaultCriticality'],
+    defaultAssessmentStatus:
+      value.defaultAssessmentStatus === 'all' ||
+      isOneOf(ASSESSMENT_STATUSES, value.defaultAssessmentStatus)
+        ? value.defaultAssessmentStatus
+        : fallback.defaultAssessmentStatus,
+    density: isOneOf(DENSITY_OPTIONS, value.density)
+      ? value.density
+      : fallback.density,
+    monitoringCapacity: value.monitoringCapacity as number,
+  };
 }
 
 function quarantine(raw: string): string | null {
@@ -133,8 +153,9 @@ function readPreferences(fallback: Preferences): { preferences: Preferences; war
   try {
     const parsed: unknown = JSON.parse(raw);
 
-    if (isRecord(parsed) && parsed.schemaVersion === STORAGE_SCHEMA_VERSION && isPreferences(parsed.preferences)) {
-      return { preferences: parsed.preferences, warning: null };
+    if (isRecord(parsed) && parsed.schemaVersion === STORAGE_SCHEMA_VERSION) {
+      const preferences = normalizePreferences(parsed.preferences, fallback);
+      if (preferences) return { preferences, warning: null };
     }
   } catch {
     // Fall through to the default preferences below.

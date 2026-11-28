@@ -46,6 +46,9 @@ export type VendorStatus = (typeof VENDOR_STATUSES)[number];
 export const ASSESSMENT_STATUSES = ['completed', 'follow-up', 'scheduled'] as const;
 export type AssessmentStatus = (typeof ASSESSMENT_STATUSES)[number];
 
+export const DENSITY_OPTIONS = ['comfortable', 'compact'] as const;
+export type Density = (typeof DENSITY_OPTIONS)[number];
+
 export type Vendor = {
   id: string;
   name: string;
@@ -80,6 +83,8 @@ export type Preferences = {
   pageSize: PageSize;
   defaultRegion: Region | 'all';
   defaultCriticality: CriticalityTier | 'all';
+  defaultAssessmentStatus: AssessmentStatus | 'all';
+  density: Density;
   monitoringCapacity: number;
 };
 

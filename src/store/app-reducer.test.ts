@@ -30,6 +30,64 @@ describe('app reducer', () => {
     expect(removed.assessments).toHaveLength(state.assessments.length);
   });
 
+  it('updates the vendor rating when a newer completed review is added or edited', () => {
+    const state = createSeedData();
+    const vendor = state.vendors[0];
+    const assessment = {
+      ...state.assessments[0],
+      id: 'asm-current',
+      vendorId: vendor.id,
+      assessedAt: '2027-01-01',
+      createdAt: '2027-01-01',
+      rating: 33,
+      status: 'completed' as const,
+    };
+    const added = appReducer(state, { type: 'assessment/add', assessment });
+    expect(added.vendors.find((item) => item.id === vendor.id)?.rating).toBe(33);
+
+    const edited = appReducer(added, {
+      type: 'assessment/add',
+      assessment: { ...assessment, rating: 22 },
+    });
+    expect(edited.vendors.find((item) => item.id === vendor.id)?.rating).toBe(22);
+  });
+
+  it('falls back to the next review when the latest is deleted', () => {
+    const state = createSeedData();
+    const vendor = state.vendors[0];
+    const assessment = {
+      ...state.assessments[0],
+      id: 'asm-current',
+      vendorId: vendor.id,
+      assessedAt: '2027-01-01',
+      createdAt: '2027-01-01',
+      rating: 33,
+      status: 'completed' as const,
+    };
+    const added = appReducer(state, { type: 'assessment/add', assessment });
+    const removed = appReducer(added, {
+      type: 'assessment/delete',
+      assessmentId: assessment.id,
+    });
+
+    expect(
+      removed.vendors.find((item) => item.id === vendor.id)?.rating,
+    ).toBe(vendor.rating);
+  });
+
+  it('keeps a derived rating when the vendor record is edited', () => {
+    const state = createSeedData();
+    const vendor = state.vendors[0];
+    const next = appReducer(state, {
+      type: 'vendor/upsert',
+      vendor: { ...vendor, name: 'Aster Cloud Europe', rating: 1 },
+    });
+
+    expect(next.vendors.find((item) => item.id === vendor.id)?.rating).toBe(
+      vendor.rating,
+    );
+  });
+
   it('merges preference changes', () => {
     const state = createSeedData();
     const next = appReducer(state, {

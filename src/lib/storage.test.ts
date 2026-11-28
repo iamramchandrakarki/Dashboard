@@ -41,6 +41,32 @@ describe('application storage', () => {
     expect(result.data.preferences.pageSize).toBe(25);
   });
 
+  it('normalizes preferences saved before density and assessment defaults existed', () => {
+    window.localStorage.setItem(
+      PREFERENCES_STORAGE_KEY,
+      JSON.stringify({
+        schemaVersion: 1,
+        preferences: {
+          pageSize: 25,
+          defaultRegion: 'Europe',
+          defaultCriticality: 'tier-1',
+          monitoringCapacity: 12,
+        },
+      }),
+    );
+
+    const result = loadAppData();
+    expect(result.warning).toBeNull();
+    expect(result.data.preferences).toMatchObject({
+      pageSize: 25,
+      defaultRegion: 'Europe',
+      defaultCriticality: 'tier-1',
+      defaultAssessmentStatus: 'all',
+      density: 'comfortable',
+      monitoringCapacity: 12,
+    });
+  });
+
   it('quarantines malformed JSON and restores the seed', () => {
     window.localStorage.setItem(DATA_STORAGE_KEY, '{not-json');
 

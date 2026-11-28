@@ -33,6 +33,7 @@ import {
 
 type VendorFormDialogProps = {
   vendor?: Vendor;
+  hasAssessments?: boolean;
   onClose: () => void;
   onSaved: (message: string) => void;
 };
@@ -46,6 +47,7 @@ function errorId(formId: string, field: keyof VendorFormValues) {
 
 export function VendorFormDialog({
   vendor,
+  hasAssessments = false,
   onClose,
   onSaved,
 }: VendorFormDialogProps) {
@@ -278,11 +280,32 @@ export function VendorFormDialog({
                 value={values.rating}
                 onChange={(event) => setValue('rating', event.target.value)}
                 placeholder='0–100'
+                disabled={hasAssessments}
+                aria-describedby={
+                  hasAssessments
+                    ? `${formId}-rating-note`
+                    : errors.rating
+                      ? errorId(formId, 'rating')
+                      : undefined
+                }
               />
-              {errors.rating && (
-                <p id={errorId(formId, 'rating')} className='text-[11px] text-destructive'>
-                  {errors.rating}
+              {hasAssessments ? (
+                <p
+                  id={`${formId}-rating-note`}
+                  className='text-[11px] text-muted-foreground'
+                >
+                  Set by the latest completed or follow-up assessment. Edit the
+                  assessment history to change it.
                 </p>
+              ) : (
+                errors.rating && (
+                  <p
+                    id={errorId(formId, 'rating')}
+                    className='text-[11px] text-destructive'
+                  >
+                    {errors.rating}
+                  </p>
+                )
               )}
             </div>
 

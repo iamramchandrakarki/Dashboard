@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { AppSidebar } from '@/components/AppSidebar';
+import { useAppStore } from '@/store/app-context';
 import { DemoNotice } from '@/components/DemoNotice';
 import { Header } from '@/components/Header';
 import { StorageNotice } from '@/components/StorageNotice';
@@ -33,12 +34,21 @@ function RouteLoading() {
 
 export function AppLayout() {
   const { pathname } = useLocation();
+  const { state } = useAppStore();
   const mainRef = useRef<HTMLElement>(null);
   const isInitialRoute = useRef(true);
 
   useEffect(() => {
     const normalized = pathname.replace(/\/+$/, '') || '/';
-    const pageTitle = PAGE_TITLES[normalized] ?? 'Page not found';
+    const vendorId = normalized.match(/^\/vendors\/([^/]+)$/)?.[1];
+    const vendor = vendorId
+      ? state.vendors.find((item) => item.id === vendorId)
+      : undefined;
+    const pageTitle = vendor
+      ? vendor.name
+      : vendorId
+        ? 'Vendor not found'
+        : PAGE_TITLES[normalized] ?? 'Page not found';
     document.title = `${pageTitle} · Vendor Risk Console`;
     window.scrollTo(0, 0);
 
@@ -48,7 +58,7 @@ export function AppLayout() {
     }
 
     mainRef.current?.focus({ preventScroll: true });
-  }, [pathname]);
+  }, [pathname, state.vendors]);
 
   return (
     <SidebarProvider defaultOpen>
