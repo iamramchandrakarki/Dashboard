@@ -12,6 +12,8 @@ import {
   type Preferences,
   type Vendor,
 } from '@/data/types';
+import { synchronizeVendorRatings } from '@/lib/assessments';
+import { isValidIsoDate } from '@/lib/dates';
 import { isValidEmail } from '@/lib/email';
 import { isSafeExternalUrl } from '@/lib/url';
 
@@ -19,6 +21,17 @@ export const DATA_STORAGE_KEY = 'vrc:data:v1';
 export const PREFERENCES_STORAGE_KEY = 'vrc:prefs:v1';
 export const CORRUPT_STORAGE_PREFIX = 'vrc:data:corrupt:';
 export const STORAGE_SCHEMA_VERSION = 1;
+
+const MIN_ISO_DATE = '2000-01-01';
+const MAX_ISO_DATE = '2100-12-31';
+
+const FORBIDDEN_IDS = new Set([
+  '__proto__',
+  'prototype',
+  ...Object.getOwnPropertyNames(Object.prototype).map((name) =>
+    name.toLowerCase(),
+  ),
+]);
 
 export type LoadSource = 'seed' | 'storage';
 
@@ -36,67 +49,225 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isOneOf<T extends string>(options: readonly T[], value: unknown): value is T {
-  return typeof value === 'string' && (options as readonly string[]).includes(value);
+function hasOwn(record: Record<string, unknown>, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(record, key);
+}
+
+function isOneOf<T extends string>(
+  options: readonly T[],
+  value: unknown,
+): value is T {
+  return (
+    typeof value === 'string' && (options as readonly string[]).includes(value)
+  );
 }
 
 function isSafeId(value: unknown): value is string {
-  return typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,63}$/i.test(value);
+  return (
+    typeof value === 'string' &&
+    /^[a-z0-9][a-z0-9-]{0,63}$/i.test(value) &&
+    !FORBIDDEN_IDS.has(value.toLowerCase())
+  );
 }
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
-function isIsoDate(value: unknown): value is string {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+function isBoundedIsoDate(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    isValidIsoDate(value) &&
+    value >= MIN_ISO_DATE &&
+    value <= MAX_ISO_DATE
+  );
 }
 
 function isRating(value: unknown): value is number {
-  return isFiniteNumber(value) && Number.isInteger(value) && value >= 0 && value <= 100;
-}
-
-function isVendor(value: unknown): value is Vendor {
-  if (!isRecord(value)) return false;
-
   return (
-    isSafeId(value.id) &&
-    typeof value.name === 'string' &&
-    value.name.length > 0 &&
-    typeof value.website === 'string' &&
-    isSafeExternalUrl(value.website) &&
-    isOneOf(VENDOR_CATEGORIES, value.category) &&
-    isOneOf(REGIONS, value.region) &&
-    isOneOf(CRITICALITY_TIERS, value.criticality) &&
-    isOneOf(DATA_ACCESS_LEVELS, value.dataAccess) &&
-    isOneOf(VENDOR_STATUSES, value.status) &&
-    isRating(value.rating) &&
-    typeof value.contactName === 'string' &&
-    value.contactName.trim().length > 0 &&
-    typeof value.contactEmail === 'string' &&
-    isValidEmail(value.contactEmail) &&
-    typeof value.notes === 'string' &&
-    isIsoDate(value.createdAt) &&
-    isIsoDate(value.updatedAt)
+    isFiniteNumber(value) &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= 100
   );
 }
 
-function isAssessment(value: unknown): value is Assessment {
-  if (!isRecord(value)) return false;
+function collapseWhitespace(value: string): string {
+  return value.trim().replace(/\s+/g, ' ');
+}
 
-  return (
-    isSafeId(value.id) &&
-    isSafeId(value.vendorId) &&
-    isIsoDate(value.assessedAt) &&
-    typeof value.assessor === 'string' &&
-    isRating(value.rating) &&
-    typeof value.findings === 'string' &&
-    isOneOf(ASSESSMENT_STATUSES, value.status) &&
-    isIsoDate(value.createdAt)
-  );
+function parseVendor(value: unknown): Vendor | null {
+  if (!isRecord(value)) return null;
+
+  if (
+    !hasOwn(value, 'id') ||
+    !hasOwn(value, 'name') ||
+    !hasOwn(value, 'website') ||
+    !hasOwn(value, 'category') ||
+    !hasOwn(value, 'region') ||
+    !hasOwn(value, 'criticality') ||
+    !hasOwn(value, 'dataAccess') ||
+    !hasOwn(value, 'status') ||
+    !hasOwn(value, 'rating') ||
+    !hasOwn(value, 'contactName') ||
+    !hasOwn(value, 'contactEmail') ||
+    !hasOwn(value, 'notes') ||
+    !hasOwn(value, 'createdAt') ||
+    !hasOwn(value, 'updatedAt')
+  ) {
+    return null;
+  }
+
+  if (
+    !isSafeId(value.id) ||
+    typeof value.name !== 'string' ||
+    typeof value.website !== 'string' ||
+    !isOneOf(VENDOR_CATEGORIES, value.category) ||
+    !isOneOf(REGIONS, value.region) ||
+    !isOneOf(CRITICALITY_TIERS, value.criticality) ||
+    !isOneOf(DATA_ACCESS_LEVELS, value.dataAccess) ||
+    !isOneOf(VENDOR_STATUSES, value.status) ||
+    !isRating(value.rating) ||
+    typeof value.contactName !== 'string' ||
+    typeof value.contactEmail !== 'string' ||
+    typeof value.notes !== 'string' ||
+    !isBoundedIsoDate(value.createdAt) ||
+    !isBoundedIsoDate(value.updatedAt) ||
+    value.createdAt > value.updatedAt
+  ) {
+    return null;
+  }
+
+  const name = collapseWhitespace(value.name);
+  const website = value.website.trim();
+  const contactName = collapseWhitespace(value.contactName);
+  const contactEmail = value.contactEmail.trim();
+  const notes = value.notes.trim();
+
+  if (
+    name.length < 2 ||
+    name.length > 80 ||
+    !isSafeExternalUrl(website) ||
+    contactName.length < 2 ||
+    contactName.length > 80 ||
+    !isValidEmail(contactEmail) ||
+    notes.length > 500
+  ) {
+    return null;
+  }
+
+  return {
+    id: value.id,
+    name,
+    website,
+    category: value.category,
+    region: value.region,
+    criticality: value.criticality,
+    dataAccess: value.dataAccess,
+    status: value.status,
+    rating: value.rating,
+    contactName,
+    contactEmail,
+    notes,
+    createdAt: value.createdAt,
+    updatedAt: value.updatedAt,
+  };
+}
+
+function parseAssessment(value: unknown): Assessment | null {
+  if (!isRecord(value)) return null;
+
+  if (
+    !hasOwn(value, 'id') ||
+    !hasOwn(value, 'vendorId') ||
+    !hasOwn(value, 'assessedAt') ||
+    !hasOwn(value, 'assessor') ||
+    !hasOwn(value, 'rating') ||
+    !hasOwn(value, 'findings') ||
+    !hasOwn(value, 'status') ||
+    !hasOwn(value, 'createdAt')
+  ) {
+    return null;
+  }
+
+  if (
+    !isSafeId(value.id) ||
+    !isSafeId(value.vendorId) ||
+    !isBoundedIsoDate(value.assessedAt) ||
+    typeof value.assessor !== 'string' ||
+    !isRating(value.rating) ||
+    typeof value.findings !== 'string' ||
+    !isOneOf(ASSESSMENT_STATUSES, value.status) ||
+    !isBoundedIsoDate(value.createdAt)
+  ) {
+    return null;
+  }
+
+  const assessor = collapseWhitespace(value.assessor);
+  const findings = value.findings.trim();
+
+  if (
+    assessor.length < 2 ||
+    assessor.length > 80 ||
+    findings.length < 5 ||
+    findings.length > 1000
+  ) {
+    return null;
+  }
+
+  return {
+    id: value.id,
+    vendorId: value.vendorId,
+    assessedAt: value.assessedAt,
+    assessor,
+    rating: value.rating,
+    findings,
+    status: value.status,
+    createdAt: value.createdAt,
+  };
+}
+
+function projectVendor(vendor: Vendor): Vendor {
+  return {
+    id: vendor.id,
+    name: vendor.name,
+    website: vendor.website,
+    category: vendor.category,
+    region: vendor.region,
+    criticality: vendor.criticality,
+    dataAccess: vendor.dataAccess,
+    status: vendor.status,
+    rating: vendor.rating,
+    contactName: vendor.contactName,
+    contactEmail: vendor.contactEmail,
+    notes: vendor.notes,
+    createdAt: vendor.createdAt,
+    updatedAt: vendor.updatedAt,
+  };
+}
+
+function projectAssessment(assessment: Assessment): Assessment {
+  return {
+    id: assessment.id,
+    vendorId: assessment.vendorId,
+    assessedAt: assessment.assessedAt,
+    assessor: assessment.assessor,
+    rating: assessment.rating,
+    findings: assessment.findings,
+    status: assessment.status,
+    createdAt: assessment.createdAt,
+  };
+}
+
+function projectPreferences(preferences: Preferences): Preferences {
+  return {
+    pageSize: preferences.pageSize,
+    defaultRegion: preferences.defaultRegion,
+    defaultCriticality: preferences.defaultCriticality,
+    defaultAssessmentStatus: preferences.defaultAssessmentStatus,
+    density: preferences.density,
+    monitoringCapacity: preferences.monitoringCapacity,
+  };
 }
 
 function normalizePreferences(
@@ -105,30 +276,61 @@ function normalizePreferences(
 ): Preferences | null {
   if (!isRecord(value)) return null;
 
+  if (
+    !hasOwn(value, 'pageSize') ||
+    !hasOwn(value, 'defaultRegion') ||
+    !hasOwn(value, 'defaultCriticality') ||
+    !hasOwn(value, 'monitoringCapacity')
+  ) {
+    return null;
+  }
+
+  const pageSize = value.pageSize;
+  const defaultRegion = value.defaultRegion;
+  const defaultCriticality = value.defaultCriticality;
+  const monitoringCapacity = value.monitoringCapacity;
+
   const hasBasePreferences =
-    (value.pageSize === 10 || value.pageSize === 25 || value.pageSize === 50) &&
-    (value.defaultRegion === 'all' || isOneOf(REGIONS, value.defaultRegion)) &&
-    (value.defaultCriticality === 'all' || isOneOf(CRITICALITY_TIERS, value.defaultCriticality)) &&
-    isFiniteNumber(value.monitoringCapacity) &&
-    Number.isInteger(value.monitoringCapacity) &&
-    value.monitoringCapacity > 0 &&
-    value.monitoringCapacity <= 100;
+    (pageSize === 10 || pageSize === 25 || pageSize === 50) &&
+    (defaultRegion === 'all' || isOneOf(REGIONS, defaultRegion)) &&
+    (defaultCriticality === 'all' ||
+      isOneOf(CRITICALITY_TIERS, defaultCriticality)) &&
+    isFiniteNumber(monitoringCapacity) &&
+    Number.isInteger(monitoringCapacity) &&
+    monitoringCapacity > 0 &&
+    monitoringCapacity <= 100;
 
   if (!hasBasePreferences) return null;
 
+  let defaultAssessmentStatus = fallback.defaultAssessmentStatus;
+  if (
+    hasOwn(value, 'defaultAssessmentStatus') &&
+    value.defaultAssessmentStatus !== undefined
+  ) {
+    if (
+      value.defaultAssessmentStatus !== 'all' &&
+      !isOneOf(ASSESSMENT_STATUSES, value.defaultAssessmentStatus)
+    ) {
+      return null;
+    }
+    defaultAssessmentStatus = value.defaultAssessmentStatus;
+  }
+
+  let density = fallback.density;
+  if (hasOwn(value, 'density') && value.density !== undefined) {
+    if (!isOneOf(DENSITY_OPTIONS, value.density)) {
+      return null;
+    }
+    density = value.density;
+  }
+
   return {
-    pageSize: value.pageSize as Preferences['pageSize'],
-    defaultRegion: value.defaultRegion as Preferences['defaultRegion'],
-    defaultCriticality: value.defaultCriticality as Preferences['defaultCriticality'],
-    defaultAssessmentStatus:
-      value.defaultAssessmentStatus === 'all' ||
-      isOneOf(ASSESSMENT_STATUSES, value.defaultAssessmentStatus)
-        ? value.defaultAssessmentStatus
-        : fallback.defaultAssessmentStatus,
-    density: isOneOf(DENSITY_OPTIONS, value.density)
-      ? value.density
-      : fallback.density,
-    monitoringCapacity: value.monitoringCapacity as number,
+    pageSize,
+    defaultRegion,
+    defaultCriticality,
+    defaultAssessmentStatus,
+    density,
+    monitoringCapacity,
   };
 }
 
@@ -143,13 +345,19 @@ function quarantine(raw: string): string | null {
   }
 }
 
-function readPreferences(fallback: Preferences): { preferences: Preferences; warning: string | null } {
+function readPreferences(fallback: Preferences): {
+  preferences: Preferences;
+  warning: string | null;
+} {
   let raw: string | null;
 
   try {
     raw = window.localStorage.getItem(PREFERENCES_STORAGE_KEY);
   } catch {
-    return { preferences: fallback, warning: 'Preferences could not be read; defaults are in use.' };
+    return {
+      preferences: fallback,
+      warning: 'Preferences could not be read; defaults are in use.',
+    };
   }
 
   if (raw === null) return { preferences: fallback, warning: null };
@@ -165,14 +373,23 @@ function readPreferences(fallback: Preferences): { preferences: Preferences; war
     // Fall through to the default preferences below.
   }
 
-  return { preferences: fallback, warning: 'Preferences could not be read; defaults were restored.' };
+  return {
+    preferences: fallback,
+    warning: 'Preferences could not be read; defaults were restored.',
+  };
 }
 
 function loadRawData(): LoadResult {
   const seed = createSeedData();
 
   if (typeof window === 'undefined') {
-    return { data: seed, source: 'seed', warning: null, recovered: false, quarantinedKey: null };
+    return {
+      data: seed,
+      source: 'seed',
+      warning: null,
+      recovered: false,
+      quarantinedKey: null,
+    };
   }
 
   let raw: string | null;
@@ -209,7 +426,8 @@ function loadRawData(): LoadResult {
     return {
       data: seed,
       source: 'seed',
-      warning: 'Saved data was unreadable. A fresh demonstration dataset was restored.',
+      warning:
+        'Saved data was unreadable. A fresh demonstration dataset was restored.',
       recovered: true,
       quarantinedKey,
     };
@@ -225,7 +443,8 @@ function loadRawData(): LoadResult {
     return {
       data: seed,
       source: 'seed',
-      warning: 'Saved data had an unsupported format. A fresh demonstration dataset was restored.',
+      warning:
+        'Saved data had an unsupported format. A fresh demonstration dataset was restored.',
       recovered: true,
       quarantinedKey,
     };
@@ -233,27 +452,39 @@ function loadRawData(): LoadResult {
 
   const vendors: Vendor[] = [];
   const vendorIds = new Set<string>();
+  const vendorNames = new Set<string>();
 
   for (const value of parsed.vendors) {
-    if (!isVendor(value) || vendorIds.has(value.id)) continue;
-    vendorIds.add(value.id);
-    vendors.push(value);
+    const vendor = parseVendor(value);
+    if (!vendor) continue;
+    const nameKey = vendor.name.toLocaleLowerCase();
+    if (vendorIds.has(vendor.id) || vendorNames.has(nameKey)) continue;
+    vendorIds.add(vendor.id);
+    vendorNames.add(nameKey);
+    vendors.push(vendor);
   }
 
   const assessments: Assessment[] = [];
   const assessmentIds = new Set<string>();
 
   for (const value of parsed.assessments) {
+    const assessment = parseAssessment(value);
     if (
-      !isAssessment(value) ||
-      assessmentIds.has(value.id) ||
-      !vendorIds.has(value.vendorId)
+      !assessment ||
+      assessmentIds.has(assessment.id) ||
+      !vendorIds.has(assessment.vendorId)
     ) {
       continue;
     }
-    assessmentIds.add(value.id);
-    assessments.push(value);
+    assessmentIds.add(assessment.id);
+    assessments.push(assessment);
   }
+
+  const synchronizedVendors = synchronizeVendorRatings(
+    vendors,
+    assessments,
+    vendorIds,
+  );
 
   const preferences = readPreferences(seed.preferences);
   const droppedVendors = parsed.vendors.length - vendors.length;
@@ -271,7 +502,11 @@ function loadRawData(): LoadResult {
   }
 
   return {
-    data: { vendors, assessments, preferences: preferences.preferences },
+    data: {
+      vendors: synchronizedVendors,
+      assessments,
+      preferences: preferences.preferences,
+    },
     source: 'storage',
     warning: warnings.length > 0 ? warnings.join(' ') : null,
     recovered: droppedVendors > 0 || droppedAssessments > 0,
@@ -293,15 +528,15 @@ export function saveAppData(data: AppData): SaveResult {
       DATA_STORAGE_KEY,
       JSON.stringify({
         schemaVersion: STORAGE_SCHEMA_VERSION,
-        vendors: data.vendors,
-        assessments: data.assessments,
+        vendors: data.vendors.map(projectVendor),
+        assessments: data.assessments.map(projectAssessment),
       }),
     );
     window.localStorage.setItem(
       PREFERENCES_STORAGE_KEY,
       JSON.stringify({
         schemaVersion: STORAGE_SCHEMA_VERSION,
-        preferences: data.preferences,
+        preferences: projectPreferences(data.preferences),
       }),
     );
 
@@ -309,7 +544,8 @@ export function saveAppData(data: AppData): SaveResult {
   } catch {
     return {
       ok: false,
-      message: 'Changes could not be saved in this browser. They remain available until the page is closed.',
+      message:
+        'Changes could not be saved in this browser. They remain available until the page is closed.',
     };
   }
 }

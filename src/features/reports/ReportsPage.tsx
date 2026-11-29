@@ -28,6 +28,7 @@ import {
   type CriticalityTier,
   type Region,
 } from '@/data/types';
+import { compareAssessmentsNewest } from '@/lib/assessments';
 import { downloadCsv, serializeCsv, type CsvColumn } from '@/lib/csv';
 import { localIsoDate } from '@/lib/dates';
 import { formatDate } from '@/lib/format';
@@ -103,10 +104,7 @@ export default function ReportsPage() {
         state.vendors.find((vendor) => vendor.id === assessment.vendorId)
           ?.name ?? 'Unknown vendor',
     }))
-    .sort(
-      (a, b) =>
-        b.assessedAt.localeCompare(a.assessedAt) || b.id.localeCompare(a.id),
-    );
+    .sort(compareAssessmentsNewest);
   const counts = selectRiskCounts(vendors);
   const highCritical = counts.high + counts.critical;
   const assessedVendorCount = new Set(assessments.map((item) => item.vendorId))

@@ -77,11 +77,13 @@ export function VendorFormDialog({
     }
 
     const today = localIsoDate();
+    const createdAt = vendor?.createdAt ?? today;
+    const updatedAt = createdAt > today ? createdAt : today;
     const nextVendor: Vendor = {
       ...result.draft,
       id: vendor?.id ?? createId('ven'),
-      createdAt: vendor?.createdAt ?? today,
-      updatedAt: today,
+      createdAt,
+      updatedAt,
     };
 
     dispatch({ type: 'vendor/upsert', vendor: nextVendor });

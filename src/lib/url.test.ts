@@ -15,10 +15,18 @@ describe('external URL validation', () => {
     expect(isSafeExternalUrl('https://user:pass@vendor.example')).toBe(false);
     expect(isSafeExternalUrl('vendor.example')).toBe(false);
     expect(isSafeExternalUrl('   ')).toBe(false);
+    expect(
+      isSafeExternalUrl(`https://vendor.example/${'a'.repeat(2040)}`),
+    ).toBe(false);
+    expect(isSafeExternalUrl('https://vendor.example/a\nb')).toBe(false);
+    expect(isSafeExternalUrl('https://vendor.example/a\tb')).toBe(false);
+    expect(isSafeExternalUrl('https://vendor.example/a b')).toBe(false);
   });
 
   it('normalizes a bare domain to https', () => {
-    expect(normalizeExternalUrl('vendor.example/path')).toBe('https://vendor.example/path');
+    expect(normalizeExternalUrl('vendor.example/path')).toBe(
+      'https://vendor.example/path',
+    );
     expect(normalizeExternalUrl('javascript:alert(1)')).toBeNull();
   });
 });

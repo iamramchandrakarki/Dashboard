@@ -1,8 +1,16 @@
 const ALLOWED_PROTOCOLS = new Set(['http:', 'https:']);
+const MAX_EXTERNAL_URL_LENGTH = 2048;
+// eslint-disable-next-line no-control-regex
+const UNSAFE_URL_CHARS = /[\u0000-\u001F\u007F\s]/;
 
 export function isSafeExternalUrl(value: string): boolean {
   const candidate = value.trim();
-  if (candidate.length === 0) return false;
+  if (candidate.length === 0 || candidate.length > MAX_EXTERNAL_URL_LENGTH) {
+    return false;
+  }
+  if (UNSAFE_URL_CHARS.test(candidate)) {
+    return false;
+  }
 
   try {
     const url = new URL(candidate);
