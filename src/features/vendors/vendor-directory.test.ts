@@ -84,7 +84,9 @@ describe('vendor directory query', () => {
     expect(params.has('dir')).toBe(false);
     expect(params.get('page')).toBe('2');
     expect(params.get('size')).toBe('25');
-    expect(readVendorDirectoryQuery(params, seed.preferences.pageSize)).toMatchObject({
+    expect(
+      readVendorDirectoryQuery(params, seed.preferences.pageSize),
+    ).toMatchObject({
       query: 'health',
       risk: 'critical',
       sort: 'name',
@@ -115,9 +117,15 @@ describe('vendor directory query', () => {
 
 describe('vendor filtering and sorting', () => {
   it('searches names and relevant vendor fields', () => {
-    expect(filterAndSortVendors(seed.vendors, query({ q: 'aster' }))).toHaveLength(1);
-    expect(filterAndSortVendors(seed.vendors, query({ q: 'payments' })).length).toBeGreaterThan(0);
-    expect(filterAndSortVendors(seed.vendors, query({ q: 'Priya Nair' }))).toHaveLength(1);
+    expect(
+      filterAndSortVendors(seed.vendors, query({ q: 'aster' })),
+    ).toHaveLength(1);
+    expect(
+      filterAndSortVendors(seed.vendors, query({ q: 'payments' })).length,
+    ).toBeGreaterThan(0);
+    expect(
+      filterAndSortVendors(seed.vendors, query({ q: 'Priya Nair' })),
+    ).toHaveLength(1);
     expect(
       filterAndSortVendors(seed.vendors, query({ q: 'Cloud Infrastructure' })),
     ).toHaveLength(1);
@@ -125,9 +133,14 @@ describe('vendor filtering and sorting', () => {
       filterAndSortVendors(seed.vendors, query({ q: 'aster-cloud.example' })),
     ).toHaveLength(1);
     expect(
-      filterAndSortVendors(seed.vendors, query({ q: 'security@aster-cloud.example' })),
+      filterAndSortVendors(
+        seed.vendors,
+        query({ q: 'security@aster-cloud.example' }),
+      ),
     ).toHaveLength(1);
-    expect(filterAndSortVendors(seed.vendors, query({ q: 'does-not-exist' }))).toHaveLength(0);
+    expect(
+      filterAndSortVendors(seed.vendors, query({ q: 'does-not-exist' })),
+    ).toHaveLength(0);
   });
 
   it('combines risk region status and criticality filters', () => {
@@ -164,7 +177,9 @@ describe('vendor filtering and sorting', () => {
     );
 
     expect(ascending[0].rating).toBeLessThanOrEqual(ascending[1].rating);
-    expect(descending[0].riskScore).toBeGreaterThanOrEqual(descending[1].riskScore);
+    expect(descending[0].riskScore).toBeGreaterThanOrEqual(
+      descending[1].riskScore,
+    );
     expect(defaultSortDirection('name')).toBe('asc');
     expect(defaultSortDirection('risk')).toBe('desc');
   });
@@ -222,5 +237,32 @@ describe('saved vendor defaults', () => {
       readVendorDirectoryQuery(params, seed.preferences.pageSize, defaults),
     ).toMatchObject({ region: 'all', criticality: 'all' });
   });
-});
 
+  it('preserves unrelated URL parameters across filter updates and clearing', () => {
+    const updated = writeVendorDirectoryQuery(
+      new URLSearchParams('utm=a&utm=b&ref=audit&region=Europe'),
+      { risk: 'high', page: 2 },
+      seed.preferences.pageSize,
+    );
+
+    expect(updated.getAll('utm')).toEqual(['a', 'b']);
+    expect(updated.get('ref')).toBe('audit');
+    expect(updated.get('region')).toBe('Europe');
+    expect(updated.get('risk')).toBe('high');
+    expect(updated.get('page')).toBe('2');
+
+    const cleared = writeVendorDirectoryQuery(
+      updated,
+      {
+        query: '',
+        risk: 'all',
+        region: 'all',
+        status: 'all',
+        criticality: 'all',
+        page: 1,
+      },
+      seed.preferences.pageSize,
+    );
+    expect(cleared.toString()).toBe('utm=a&utm=b&ref=audit');
+  });
+});

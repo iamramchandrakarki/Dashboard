@@ -19,7 +19,11 @@ const query = (patch: Partial<AssessmentDirectoryQuery> = {}) => ({
 
 describe('assessment directory', () => {
   it('reads safe defaults and explicit filter values', () => {
-    const defaults = readAssessmentDirectoryQuery(new URLSearchParams(), 25, 'all');
+    const defaults = readAssessmentDirectoryQuery(
+      new URLSearchParams(),
+      25,
+      'all',
+    );
     expect(defaults).toMatchObject({
       query: '',
       status: 'all',
@@ -31,7 +35,9 @@ describe('assessment directory', () => {
     });
 
     const saved = readAssessmentDirectoryQuery(
-      new URLSearchParams('status=all&vendor=v1&sort=rating&dir=asc&page=2&size=50&q=rowan'),
+      new URLSearchParams(
+        'status=all&vendor=v1&sort=rating&dir=asc&page=2&size=50&q=rowan',
+      ),
       10,
       'completed',
     );
@@ -48,7 +54,8 @@ describe('assessment directory', () => {
 
   it('applies the saved default status only when the parameter is absent', () => {
     expect(
-      readAssessmentDirectoryQuery(new URLSearchParams(), 10, 'follow-up').status,
+      readAssessmentDirectoryQuery(new URLSearchParams(), 10, 'follow-up')
+        .status,
     ).toBe('follow-up');
     expect(
       readAssessmentDirectoryQuery(
@@ -61,16 +68,18 @@ describe('assessment directory', () => {
 
   it('searches vendors, assessors, findings and status labels', () => {
     const vendorName = rows[0].vendorName.split(' ')[0].toLowerCase();
-    expect(filterAndSortAssessments(rows, query({ query: vendorName })).length).toBeGreaterThan(0);
+    expect(
+      filterAndSortAssessments(rows, query({ query: vendorName })).length,
+    ).toBeGreaterThan(0);
     expect(
       filterAndSortAssessments(
         rows,
         query({ query: rows[0].assessor.split(' ')[0] }),
       ).length,
     ).toBeGreaterThan(0);
-    expect(filterAndSortAssessments(rows, query({ query: 'follow-up required' }))).toHaveLength(
-      rows.filter((row) => row.status === 'follow-up').length,
-    );
+    expect(
+      filterAndSortAssessments(rows, query({ query: 'follow-up required' })),
+    ).toHaveLength(rows.filter((row) => row.status === 'follow-up').length);
 
     const assessor = rows[0].assessor;
     expect(
@@ -82,7 +91,10 @@ describe('assessment directory', () => {
 
   it('filters by vendor and status and sorts deterministically', () => {
     const vendorId = rows[0].vendorId;
-    const filtered = filterAndSortAssessments(rows, query({ vendorId, status: 'completed' }));
+    const filtered = filterAndSortAssessments(
+      rows,
+      query({ vendorId, status: 'completed' }),
+    );
     expect(filtered.every((row) => row.vendorId === vendorId)).toBe(true);
     expect(filtered.every((row) => row.status === 'completed')).toBe(true);
 
@@ -90,7 +102,9 @@ describe('assessment directory', () => {
       rows,
       query({ sort: 'rating', direction: 'asc' }),
     );
-    expect(sorted[0].rating).toBeLessThanOrEqual(sorted[sorted.length - 1].rating);
+    expect(sorted[0].rating).toBeLessThanOrEqual(
+      sorted[sorted.length - 1].rating,
+    );
   });
 
   it('clamps pagination and counts active filters against defaults', () => {
@@ -100,7 +114,10 @@ describe('assessment directory', () => {
 
     expect(countActiveAssessmentFilters(query(), 'all')).toBe(0);
     expect(
-      countActiveAssessmentFilters(query({ query: 'rowan', status: 'follow-up', vendorId: 'v1' }), 'all'),
+      countActiveAssessmentFilters(
+        query({ query: 'rowan', status: 'follow-up', vendorId: 'v1' }),
+        'all',
+      ),
     ).toBe(3);
   });
 
@@ -118,10 +135,38 @@ describe('assessment directory', () => {
 
     const cleared = writeAssessmentDirectoryQuery(
       params,
-      { query: '', status: 'all', vendorId: 'all', sort: 'assessedAt', direction: 'desc', page: 1 },
+      {
+        query: '',
+        status: 'all',
+        vendorId: 'all',
+        sort: 'assessedAt',
+        direction: 'desc',
+        page: 1,
+      },
       10,
       'completed',
     );
     expect(cleared.toString()).toBe('status=all');
+  });
+
+  it('preserves unrelated URL parameters across updates and clearing', () => {
+    const updated = writeAssessmentDirectoryQuery(
+      new URLSearchParams('utm=a&utm=b&ref=board&status=follow-up'),
+      { vendorId: 'ven-008', page: 2 },
+      10,
+      'all',
+    );
+    expect(updated.getAll('utm')).toEqual(['a', 'b']);
+    expect(updated.get('ref')).toBe('board');
+    expect(updated.get('status')).toBe('follow-up');
+    expect(updated.get('vendor')).toBe('ven-008');
+
+    const cleared = writeAssessmentDirectoryQuery(
+      updated,
+      { query: '', status: 'all', vendorId: 'all', page: 1 },
+      10,
+      'all',
+    );
+    expect(cleared.toString()).toBe('utm=a&utm=b&ref=board');
   });
 });

@@ -37,7 +37,9 @@ function isOneOf<T extends string>(
   return value !== null && (options as readonly string[]).includes(value);
 }
 
-export function readReportFilters(searchParams: URLSearchParams): ReportFilters {
+export function readReportFilters(
+  searchParams: URLSearchParams,
+): ReportFilters {
   const regionParam = searchParams.get('region');
   const criticalityParam = searchParams.get('criticality');
   const riskParam = searchParams.get('risk');
@@ -59,17 +61,30 @@ export function readReportFilters(searchParams: URLSearchParams): ReportFilters 
   };
 }
 
+const REPORT_FILTER_KEYS = [
+  'region',
+  'criticality',
+  'risk',
+  'outcome',
+  'from',
+  'to',
+] as const;
+
 export function writeReportFilters(
   current: URLSearchParams,
   patch: Partial<ReportFilters>,
 ): URLSearchParams {
   const next = { ...readReportFilters(current), ...patch };
-  const params = new URLSearchParams();
+  const params = new URLSearchParams(current);
+  for (const key of REPORT_FILTER_KEYS) {
+    params.delete(key);
+  }
 
   if (next.region !== 'all') params.set('region', next.region);
   if (next.criticality !== 'all') params.set('criticality', next.criticality);
   if (next.risk !== 'all') params.set('risk', next.risk);
-  if (next.assessmentStatus !== 'all') params.set('outcome', next.assessmentStatus);
+  if (next.assessmentStatus !== 'all')
+    params.set('outcome', next.assessmentStatus);
   if (next.from && isValidIsoDate(next.from)) params.set('from', next.from);
   if (next.to && isValidIsoDate(next.to)) params.set('to', next.to);
 
@@ -106,7 +121,8 @@ export function filterReportVendors(
   return vendors
     .map(withRisk)
     .filter((vendor) => {
-      if (filters.region !== 'all' && vendor.region !== filters.region) return false;
+      if (filters.region !== 'all' && vendor.region !== filters.region)
+        return false;
       if (
         filters.criticality !== 'all' &&
         vendor.criticality !== filters.criticality
@@ -115,10 +131,7 @@ export function filterReportVendors(
       }
       return filters.risk === 'all' || vendor.riskTier === filters.risk;
     })
-    .sort(
-      (a, b) =>
-        b.riskScore - a.riskScore || a.name.localeCompare(b.name),
-    );
+    .sort((a, b) => b.riskScore - a.riskScore || a.name.localeCompare(b.name));
 }
 
 export function filterReportAssessments(

@@ -117,3 +117,24 @@ test('mobile detail layout does not overflow the viewport', async ({ page }) => 
   );
   expect(overflow).toBeLessThanOrEqual(1);
 });
+
+test('rapid assessment filter updates compose without losing parameters or unrelated query keys', async ({
+  page,
+}) => {
+  await page.goto('/assessments?utm=audit-check');
+  await page.getByLabel('Status', { exact: true }).selectOption('follow-up');
+  await page.getByLabel('Vendor', { exact: true }).selectOption('ven-008');
+  await page.getByLabel('Search assessments').fill('follow-up');
+
+  await expect(page).toHaveURL(/utm=audit-check/);
+  await expect(page).toHaveURL(/status=follow-up/);
+  await expect(page).toHaveURL(/vendor=ven-008/);
+  await expect(page).toHaveURL(/q=follow-up/);
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
+
+  await page
+    .getByRole('region', { name: 'Assessment filters' })
+    .getByRole('button', { name: 'Clear filters' })
+    .click();
+  await expect(page).toHaveURL(/\/assessments\?utm=audit-check$/);
+});

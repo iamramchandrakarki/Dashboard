@@ -37,7 +37,9 @@ describe('report filters', () => {
   });
 
   it('scopes assessments to vendor ids, outcomes and an inclusive period', () => {
-    const vendorIds = new Set(seed.vendors.slice(0, 7).map((vendor) => vendor.id));
+    const vendorIds = new Set(
+      seed.vendors.slice(0, 7).map((vendor) => vendor.id),
+    );
     const scoped = filterReportAssessments(seed.assessments, vendorIds, {
       ...EMPTY_REPORT_FILTERS,
       assessmentStatus: 'completed',
@@ -100,7 +102,12 @@ describe('report filters', () => {
   });
 
   it('writes only non-default report filters to the URL', () => {
-    expect(writeReportFilters(new URLSearchParams(), EMPTY_REPORT_FILTERS).toString()).toBe('');
+    expect(
+      writeReportFilters(
+        new URLSearchParams(),
+        EMPTY_REPORT_FILTERS,
+      ).toString(),
+    ).toBe('');
 
     const params = writeReportFilters(
       new URLSearchParams('region=North America&risk=low&from=2025-01-01'),
@@ -117,7 +124,10 @@ describe('report filters', () => {
     expect(params.toString()).toBe(
       'region=Europe&criticality=tier-1&risk=high&outcome=follow-up&from=2026-01-01&to=2026-12-31',
     );
-    expect(readReportFilters(params)).toMatchObject({ region: 'Europe', to: '2026-12-31' });
+    expect(readReportFilters(params)).toMatchObject({
+      region: 'Europe',
+      to: '2026-12-31',
+    });
   });
 
   it('preserves reversed date ranges for validation instead of dropping them', () => {
@@ -126,7 +136,9 @@ describe('report filters', () => {
       from: '2026-12-01',
       to: '2026-01-01',
     });
-    expect(validateReportFilters(readReportFilters(params))).toMatch(/on or before/);
+    expect(validateReportFilters(readReportFilters(params))).toMatch(
+      /on or before/,
+    );
   });
 
   it('counts active filters and groups recent monthly activity', () => {
@@ -145,5 +157,19 @@ describe('report filters', () => {
     expect(monthly[0].key > monthly[1].key).toBe(true);
     expect(monthly.every((month) => month.count > 0)).toBe(true);
     expect(selectMonthlyActivity([])).toEqual([]);
+  });
+
+  it('preserves unrelated URL parameters across filter updates and reset', () => {
+    const updated = writeReportFilters(
+      new URLSearchParams('utm=a&utm=b&ref=share&region=Europe'),
+      { risk: 'high' },
+    );
+    expect(updated.getAll('utm')).toEqual(['a', 'b']);
+    expect(updated.get('ref')).toBe('share');
+    expect(updated.get('region')).toBe('Europe');
+    expect(updated.get('risk')).toBe('high');
+
+    const reset = writeReportFilters(updated, EMPTY_REPORT_FILTERS);
+    expect(reset.toString()).toBe('utm=a&utm=b&ref=share');
   });
 });

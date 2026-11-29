@@ -39,7 +39,10 @@ export type VendorDirectoryDefaults = {
   criticality: CriticalityTier | 'all';
 };
 
-const NO_DEFAULTS: VendorDirectoryDefaults = { region: 'all', criticality: 'all' };
+const NO_DEFAULTS: VendorDirectoryDefaults = {
+  region: 'all',
+  criticality: 'all',
+};
 const DEFAULT_SORT: VendorSortField = 'risk';
 
 function isOneOf<T extends string>(
@@ -66,15 +69,16 @@ export function readVendorDirectoryQuery(
   defaults: VendorDirectoryDefaults = NO_DEFAULTS,
 ): VendorDirectoryQuery {
   const sortParam = searchParams.get('sort');
-  const sort = isOneOf(VENDOR_SORT_FIELDS, sortParam) ? sortParam : DEFAULT_SORT;
+  const sort = isOneOf(VENDOR_SORT_FIELDS, sortParam)
+    ? sortParam
+    : DEFAULT_SORT;
   const directionParam = searchParams.get('dir');
   const direction =
     directionParam === 'asc' || directionParam === 'desc'
       ? directionParam
       : defaultSortDirection(sort);
   const pageValue = Number(searchParams.get('page') ?? '1');
-  const page =
-    Number.isInteger(pageValue) && pageValue > 0 ? pageValue : 1;
+  const page = Number.isInteger(pageValue) && pageValue > 0 ? pageValue : 1;
   const pageSize = parsePageSize(searchParams.get('size'), defaultPageSize);
   const riskParam = searchParams.get('risk');
   const regionParam = searchParams.get('region');
@@ -104,6 +108,18 @@ export function readVendorDirectoryQuery(
   };
 }
 
+const VENDOR_QUERY_KEYS = [
+  'q',
+  'risk',
+  'region',
+  'status',
+  'criticality',
+  'sort',
+  'dir',
+  'page',
+  'size',
+] as const;
+
 export function writeVendorDirectoryQuery(
   current: URLSearchParams,
   patch: Partial<VendorDirectoryQuery>,
@@ -114,7 +130,10 @@ export function writeVendorDirectoryQuery(
     ...readVendorDirectoryQuery(current, defaultPageSize, defaults),
     ...patch,
   };
-  const params = new URLSearchParams();
+  const params = new URLSearchParams(current);
+  for (const key of VENDOR_QUERY_KEYS) {
+    params.delete(key);
+  }
 
   if (next.query.length > 0) params.set('q', next.query);
   if (next.risk !== 'all') params.set('risk', next.risk);
@@ -124,9 +143,11 @@ export function writeVendorDirectoryQuery(
     params.set('criticality', next.criticality);
   }
   if (next.sort !== DEFAULT_SORT) params.set('sort', next.sort);
-  if (next.direction !== defaultSortDirection(next.sort)) params.set('dir', next.direction);
+  if (next.direction !== defaultSortDirection(next.sort))
+    params.set('dir', next.direction);
   if (next.page > 1) params.set('page', String(next.page));
-  if (next.pageSize !== defaultPageSize) params.set('size', String(next.pageSize));
+  if (next.pageSize !== defaultPageSize)
+    params.set('size', String(next.pageSize));
 
   return params;
 }
@@ -153,7 +174,8 @@ export function filterAndSortVendors(
     if (query.risk !== 'all' && vendor.riskTier !== query.risk) return false;
     if (query.region !== 'all' && vendor.region !== query.region) return false;
     if (query.status !== 'all' && vendor.status !== query.status) return false;
-    if (query.criticality !== 'all' && vendor.criticality !== query.criticality) return false;
+    if (query.criticality !== 'all' && vendor.criticality !== query.criticality)
+      return false;
     if (terms.length === 0) return true;
 
     return [

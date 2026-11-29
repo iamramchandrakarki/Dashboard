@@ -30,7 +30,9 @@ export type AssessmentDirectoryQuery = {
 
 const PAGE_SIZES: readonly PageSize[] = [10, 25, 50];
 
-export function defaultSortDirection(field: AssessmentSortField): SortDirection {
+export function defaultSortDirection(
+  field: AssessmentSortField,
+): SortDirection {
   return field === 'assessedAt' || field === 'rating' ? 'desc' : 'asc';
 }
 
@@ -45,10 +47,15 @@ function parsePage(value: string | null): number {
 }
 
 function parseSort(value: string | null): AssessmentSortField {
-  return ASSESSMENT_SORT_FIELDS.find((field) => field === value) ?? 'assessedAt';
+  return (
+    ASSESSMENT_SORT_FIELDS.find((field) => field === value) ?? 'assessedAt'
+  );
 }
 
-function parseDirection(value: string | null, sort: AssessmentSortField): SortDirection {
+function parseDirection(
+  value: string | null,
+  sort: AssessmentSortField,
+): SortDirection {
   if (value === 'asc' || value === 'desc') return value;
   return defaultSortDirection(sort);
 }
@@ -62,7 +69,8 @@ export function readAssessmentDirectoryQuery(
   const status =
     statusParam === 'all'
       ? 'all'
-      : ASSESSMENT_STATUSES.find((item) => item === statusParam) ?? defaultStatus;
+      : (ASSESSMENT_STATUSES.find((item) => item === statusParam) ??
+        defaultStatus);
   const sort = parseSort(searchParams.get('sort'));
 
   return {
@@ -76,6 +84,16 @@ export function readAssessmentDirectoryQuery(
   };
 }
 
+const ASSESSMENT_QUERY_KEYS = [
+  'q',
+  'status',
+  'vendor',
+  'sort',
+  'dir',
+  'page',
+  'size',
+] as const;
+
 export function writeAssessmentDirectoryQuery(
   current: URLSearchParams,
   patch: Partial<AssessmentDirectoryQuery>,
@@ -86,7 +104,10 @@ export function writeAssessmentDirectoryQuery(
     ...readAssessmentDirectoryQuery(current, fallbackPageSize, defaultStatus),
     ...patch,
   };
-  const params = new URLSearchParams();
+  const params = new URLSearchParams(current);
+  for (const key of ASSESSMENT_QUERY_KEYS) {
+    params.delete(key);
+  }
 
   if (next.query.length > 0) params.set('q', next.query);
   if (next.status !== defaultStatus) params.set('status', next.status);
@@ -96,7 +117,8 @@ export function writeAssessmentDirectoryQuery(
     params.set('dir', next.direction);
   }
   if (next.page > 1) params.set('page', String(next.page));
-  if (next.pageSize !== fallbackPageSize) params.set('size', String(next.pageSize));
+  if (next.pageSize !== fallbackPageSize)
+    params.set('size', String(next.pageSize));
 
   return params;
 }
@@ -123,7 +145,10 @@ function searchableText(row: AssessmentWithVendor): string {
     .toLowerCase();
 }
 
-function sortValue(row: AssessmentWithVendor, field: AssessmentSortField): string | number {
+function sortValue(
+  row: AssessmentWithVendor,
+  field: AssessmentSortField,
+): string | number {
   switch (field) {
     case 'vendor':
       return row.vendorName;
@@ -145,7 +170,8 @@ export function filterAndSortAssessments(
   const terms = query.query.trim().toLowerCase();
   const filtered = rows.filter((row) => {
     if (query.status !== 'all' && row.status !== query.status) return false;
-    if (query.vendorId !== 'all' && row.vendorId !== query.vendorId) return false;
+    if (query.vendorId !== 'all' && row.vendorId !== query.vendorId)
+      return false;
     return terms.length === 0 || searchableText(row).includes(terms);
   });
 
