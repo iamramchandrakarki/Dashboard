@@ -148,7 +148,10 @@ test.describe('mobile navigation', () => {
     await expect(dialog).not.toBeVisible();
 
     if (capture) {
-      await page.screenshot({ path: 'docs/screenshots/vendors-mobile.png' });
+      await page.screenshot({
+        path: 'docs/screenshots/vendors-mobile.png',
+        fullPage: true,
+      });
     }
   });
 
