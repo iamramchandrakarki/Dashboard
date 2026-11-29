@@ -1,118 +1,41 @@
-type Props = {
-  variant?: 'default' | 'icon';
-  size?: number;
-  color?: string;
+import { cn } from '@/lib/utils';
+
+type LogoProps = {
+  compact?: boolean;
+  className?: string;
 };
 
-export const Logo = ({
-  variant = 'default',
-  size = 28,
-  color = 'var(--primary)',
-}: Props) => {
-  if (variant === 'default') {
-    return (
-      <svg
-        data-logo='logo'
-        xmlns='http://www.w3.org/2000/svg'
-        viewBox='0 0 180 32'
-        height={size}
-        fill='none'
-        stroke='currentColor'
-        strokeWidth='2'
-        strokeLinecap='round'
-        strokeLinejoin='round'
-        style={{ color }}
-      >
-        {/* Dashboard Icon */}
-        <g transform='translate(0, 4)'>
-          <rect
-            width='7'
-            height='9'
-            x='3'
-            y='3'
-            rx='1'
-          />
-          <rect
-            width='7'
-            height='5'
-            x='14'
-            y='3'
-            rx='1'
-          />
-          <rect
-            width='7'
-            height='9'
-            x='14'
-            y='12'
-            rx='1'
-          />
-          <rect
-            width='7'
-            height='5'
-            x='3'
-            y='16'
-            rx='1'
-          />
-        </g>
-
-        {/* Text */}
-        <text
-          x='34'
-          y='22'
-          fill='currentColor'
-          stroke='none'
-          fontSize='18'
-          fontWeight='600'
-          fontFamily='system-ui, -apple-system, BlinkMacSystemFont, sans-serif'
-          color='black'
-        >
-          NoobHub
-        </text>
-      </svg>
-    );
-  }
-
-  // ICON ONLY
+export function Logo({ compact = false, className }: LogoProps) {
   return (
-    <svg
-      xmlns='http://www.w3.org/2000/svg'
-      width={size}
-      height={size}
-      viewBox='0 0 24 24'
-      fill='none'
-      stroke={color}
-      strokeWidth='2'
-      strokeLinecap='round'
-      strokeLinejoin='round'
-    >
-      <rect
-        width='7'
-        height='9'
-        x='3'
-        y='3'
-        rx='1'
-      />
-      <rect
-        width='7'
-        height='5'
-        x='14'
-        y='3'
-        rx='1'
-      />
-      <rect
-        width='7'
-        height='9'
-        x='14'
-        y='12'
-        rx='1'
-      />
-      <rect
-        width='7'
-        height='5'
-        x='3'
-        y='16'
-        rx='1'
-      />
-    </svg>
+    <span className={cn('flex min-w-0 items-center gap-2.5', className)}>
+      <span
+        aria-hidden='true'
+        className='grid size-7 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground shadow-xs'
+      >
+        <svg
+          viewBox='0 0 24 24'
+          fill='none'
+          stroke='currentColor'
+          strokeWidth='1.9'
+          strokeLinecap='round'
+          strokeLinejoin='round'
+          className='size-4'
+        >
+          <path d='M12 3 4.75 5.9v5.2c0 4.4 2.95 7.7 7.25 9.8 4.3-2.1 7.25-5.4 7.25-9.8V5.9L12 3Z' />
+          <path d='m8.7 11.9 2.2 2.2 4.4-4.8' />
+        </svg>
+      </span>
+
+      {!compact && (
+        <span className='flex min-w-0 flex-col leading-none'>
+          <span className='truncate text-[13px] font-semibold tracking-[-0.015em] text-foreground'>
+            Vendor Risk
+          </span>{' '}
+          <span className='mt-0.5 text-[10px] font-medium tracking-[0.06em] text-muted-foreground'>
+            Console
+          </span>
+        </span>
+      )}
+    </span>
   );
-};
+}

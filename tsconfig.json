@@ -2,16 +2,10 @@
   "files": [],
   "references": [
     {
-      "path": "./tsconfig.app.json",
+      "path": "./tsconfig.app.json"
     },
     {
-      "path": "./tsconfig.node.json",
-    },
-  ],
-  "compilerOptions": {
-    "baseUrl": "../Dashboard",
-    "paths": {
-      "@/*": ["../Dashboard/src/*"],
-    },
-  },
+      "path": "./tsconfig.node.json"
+    }
+  ]
 }

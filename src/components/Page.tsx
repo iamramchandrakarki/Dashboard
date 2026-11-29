@@ -1,40 +1,57 @@
-import { ThemeToggle } from '@/components/ThemeToggle';
-import { Button } from '@/components/ui/button';
-import { SearchIcon, Settings2Icon, DownloadIcon } from 'lucide-react';
-import type React from 'react';
+import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 
-export const Page = ({ children }: React.PropsWithChildren) => {
-  return <div className='px-4 py-8 md:p-8'>{children}</div>;
+type PageProps = {
+  children: ReactNode;
+  className?: string;
 };
 
-export const PageHeader = () => {
+export function Page({ children, className }: PageProps) {
   return (
-    <div className='flex flex-col gap-4 lg:flex-row lg:justify-between'>
-      <h1 className='text-xl font-semibold lg:text-2xl'>Welcome back, Ram!</h1>
-
-      <div className='flex gap-3'>
-        <div className='flex max-lg:hidden'>
-          <ThemeToggle />
-          <Button
-            variant='ghost'
-            size='icon'
-            aria-label='Search'
-          >
-            <SearchIcon />
-          </Button>
-        </div>
-
-        <div className='flex items-center gap-3'>
-          <Button variant='outline'>
-            <Settings2Icon />
-            <span>Customize</span>
-          </Button>
-          <Button variant='outline'>
-            <DownloadIcon />
-            <span>Export</span>
-          </Button>
-        </div>
-      </div>
+    <div
+      className={cn(
+        'mx-auto w-full max-w-[1400px] px-4 py-5 md:px-8 md:py-6',
+        className,
+      )}
+    >
+      {children}
     </div>
   );
+}
+
+type PageHeaderProps = {
+  title: string;
+  description?: string;
+  eyebrow?: string;
+  actions?: ReactNode;
 };
+
+export function PageHeader({
+  title,
+  description,
+  eyebrow,
+  actions,
+}: PageHeaderProps) {
+  return (
+    <div className='flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between'>
+      <div className='max-w-2xl'>
+        {eyebrow && (
+          <p className='mb-1 text-xs font-medium text-muted-foreground'>
+            {eyebrow}
+          </p>
+        )}
+        <h1 className='text-[22px] font-semibold tracking-[-0.02em] text-foreground md:text-[25px]'>
+          {title}
+        </h1>
+        {description && (
+          <p className='mt-1 text-[13px] leading-5 text-muted-foreground'>
+            {description}
+          </p>
+        )}
+      </div>
+      {actions && (
+        <div className='flex flex-wrap items-center gap-2'>{actions}</div>
+      )}
+    </div>
+  );
+}

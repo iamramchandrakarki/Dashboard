@@ -11,6 +11,11 @@ node_modules
 dist
 dist-ssr
 *.local
+coverage
+playwright-report
+test-results
+blob-report
+portability-check
 
 # Editor directories and files
 .vscode/*

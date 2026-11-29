@@ -1,66 +1,55 @@
+import type { ReactNode } from 'react';
 import {
   Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
   CardContent,
+  CardDescription,
   CardFooter,
+  CardHeader,
 } from '@/components/ui/card';
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from '@/components/ui/dropdown-menu';
-import { Button } from '@/components/ui/button';
-import { EllipsisVerticalIcon } from 'lucide-react';
-import { DASHBOARD_CARD_MENU } from '@/constants';
+import { cn } from '@/lib/utils';
 
-//types
-type Props = {
+type DashboardCardProps = {
   title: string;
-  description: string;
-  text?: string;
-  buttonText: string;
-  footerText?: string;
+  description?: string;
+  action?: ReactNode;
+  footer?: ReactNode;
+  children: ReactNode;
+  className?: string;
+  contentClassName?: string;
 };
 
-export const DashboardCard = ({
+export function DashboardCard({
   title,
   description,
-  buttonText,
+  action,
+  footer,
   children,
-}: React.PropsWithChildren<Props>) => {
+  className,
+  contentClassName,
+}: DashboardCardProps) {
   return (
-    <Card className='bg-background'>
-      <CardHeader className='border-b flex justify-between'>
-        <div>
-          <CardTitle>{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
+    <Card className={cn('gap-0 overflow-hidden py-0', className)}>
+      <CardHeader className='flex flex-row items-start justify-between gap-4 border-b px-5 py-3.5 [.border-b]:pb-3.5'>
+        <div className='min-w-0 space-y-0.5'>
+          <h2 className='text-[13px] font-semibold tracking-[-0.01em] text-foreground'>
+            {title}
+          </h2>
+          {description && (
+            <CardDescription className='text-xs leading-4'>
+              {description}
+            </CardDescription>
+          )}
         </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger>
-            <EllipsisVerticalIcon size={20} />{' '}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align='end'>
-            {DASHBOARD_CARD_MENU.map((item) => (
-              <DropdownMenuItem key={item.label}>
-                <item.Icon />
-                {item.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {action && <div className='shrink-0'>{action}</div>}
       </CardHeader>
-      <CardContent className='grid grid-cols-1 grow'>{children}</CardContent>
-      <CardFooter className='border-t'>
-        <Button
-          variant='outline'
-          className='ml-auto'
-        >
-          {buttonText}
-        </Button>
-      </CardFooter>
+      <CardContent className={cn('flex-1 p-5', contentClassName)}>
+        {children}
+      </CardContent>
+      {footer && (
+        <CardFooter className='border-t bg-muted/20 px-5 py-2.5 [.border-t]:pt-2.5'>
+          {footer}
+        </CardFooter>
+      )}
     </Card>
   );
-};
+}

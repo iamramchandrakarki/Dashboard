@@ -1,66 +1,35 @@
-import { ThemeProvider } from './components/ThemeProvider';
-import { SidebarProvider, SidebarInset } from './components/ui/sidebar';
-import { AppSidebar } from './components/AppSidebar';
-import { Header } from '@/components/Header';
-import { Page, PageHeader } from '@/components/Page';
-import { DashboardCard } from '@/components/DashboardCard';
-import { AppBarChart } from '@/components/AppBarChart';
-import { AppRadialChart } from './components/AppRadialChart';
-import { TrendingUpIcon } from 'lucide-react';
+import { lazy } from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { AppLayout } from '@/app/AppLayout';
+import { ThemeProvider } from '@/components/ThemeProvider';
+import { AppStoreProvider } from '@/store/AppStoreProvider';
 
-function App() {
+const OverviewPage = lazy(() => import('@/features/overview/OverviewPage'));
+const VendorsPage = lazy(() => import('@/features/vendors/VendorsPage'));
+const VendorDetailPage = lazy(() => import('@/features/vendors/VendorDetailPage'));
+const AssessmentsPage = lazy(() => import('@/features/assessments/AssessmentsPage'));
+const ReportsPage = lazy(() => import('@/features/reports/ReportsPage'));
+const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
+const NotFoundPage = lazy(() => import('@/features/not-found/NotFoundPage'));
+
+export default function App() {
   return (
-    <ThemeProvider defaultTheme='dark'>
-      <SidebarProvider open={false}>
-        <AppSidebar />
-        <SidebarInset>
-          <Header />
-          <main>
-            <Page>
-              <PageHeader />
-              <div className='grid gap-6 py-8 lg:grid-cols-[1fr_360px]'>
-                <DashboardCard
-                  title='Dashboard'
-                  description='Keep Track and Security ratings'
-                  buttonText='View Full Report'
-                >
-                  <AppBarChart />
-                </DashboardCard>
-                <DashboardCard
-                  title='Monitor'
-                  description="You're using 80% of available spots."
-                  buttonText='Upgrade plan'
-                >
-                  <div className='flex justify-between items-start'>
-                    <AppRadialChart />
-                    <div className='flex items-center gap-2'>
-                      <TrendingUpIcon
-                        size={20}
-                        className='text-emerald-500 dark:text-emerald-400'
-                      />
-                      <span className='text-emerald-500 dark:text-emerald-400 font-medium'>
-                        {' '}
-                        10%
-                      </span>
-                    </div>
-                  </div>
-                  <div className='mt-6 lg:mt-8'>
-                    <p className='font-medium'>
-                      You're almost reached your limit
-                    </p>
-                    <p className='text-muted-foreground'>
-                      You have used 80% of your available spots. Upgrade plan to
-                      monitor more vendors
-                    </p>
-                  </div>
-                </DashboardCard>
-              </div>
-            </Page>
-          </main>
-        </SidebarInset>
-      </SidebarProvider>
+    <ThemeProvider defaultTheme='system'>
+      <AppStoreProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<AppLayout />}>
+              <Route index element={<OverviewPage />} />
+              <Route path='vendors' element={<VendorsPage />} />
+              <Route path='vendors/:id' element={<VendorDetailPage />} />
+              <Route path='assessments' element={<AssessmentsPage />} />
+              <Route path='reports' element={<ReportsPage />} />
+              <Route path='settings' element={<SettingsPage />} />
+              <Route path='*' element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </AppStoreProvider>
     </ThemeProvider>
   );
 }
-
-export default App;
