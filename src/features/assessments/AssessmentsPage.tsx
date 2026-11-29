@@ -12,7 +12,10 @@ import {
   Trash2Icon,
   XIcon,
 } from 'lucide-react';
-import { ActiveFilterChips, type FilterChip } from '@/components/ActiveFilterChips';
+import {
+  ActiveFilterChips,
+  type FilterChip,
+} from '@/components/ActiveFilterChips';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { PageHeader } from '@/components/Page';
 import { RatingMeter } from '@/components/RatingMeter';
@@ -34,6 +37,7 @@ import {
   type PageSize,
 } from '@/data/types';
 import { formatDate } from '@/lib/format';
+import { buildPaginationItems } from '@/lib/pagination';
 import { useStableSearchParams } from '@/lib/use-stable-search-params';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/app-context';
@@ -78,7 +82,10 @@ function FilterSelect({
 }) {
   return (
     <div className='space-y-1.5'>
-      <Label htmlFor={id} className='text-[11px] text-muted-foreground'>
+      <Label
+        htmlFor={id}
+        className='text-[11px] text-muted-foreground'
+      >
         {label}
       </Label>
       <Select
@@ -116,7 +123,11 @@ function SortableHeader({
     <th
       scope='col'
       aria-sort={
-        active ? (query.direction === 'asc' ? 'ascending' : 'descending') : 'none'
+        active
+          ? query.direction === 'asc'
+            ? 'ascending'
+            : 'descending'
+          : 'none'
       }
       className={cn(
         'px-4 py-2.5 font-medium first:pl-5',
@@ -172,12 +183,18 @@ function Pagination({
             compact
             wrapperClassName='w-auto'
             value={pageSize}
-            onChange={(event) =>
-              onPageSize(Number(event.target.value) as PageSize)
-            }
+            onChange={(event) => {
+              const value = Number(event.target.value);
+              if (value === 10 || value === 25 || value === 50) {
+                onPageSize(value);
+              }
+            }}
           >
             {[10, 25, 50].map((size) => (
-              <option key={size} value={size}>
+              <option
+                key={size}
+                value={size}
+              >
                 {size}
               </option>
             ))}
@@ -189,7 +206,7 @@ function Pagination({
           {pagination.total}
         </span>
       </div>
-      <div className='flex items-center justify-between gap-1.5 sm:justify-end'>
+      <div className='flex flex-wrap items-center justify-between gap-1.5 sm:justify-end'>
         <Button
           type='button'
           variant='outline'
@@ -200,24 +217,32 @@ function Pagination({
         >
           <ChevronLeftIcon />
         </Button>
-        <div className='flex items-center gap-1'>
-          {Array.from(
-            { length: pagination.totalPages },
-            (_, index) => index + 1,
-          ).map((page) => (
-            <Button
-              key={page}
-              type='button'
-              variant={page === pagination.page ? 'default' : 'ghost'}
-              size='icon-sm'
-              onClick={() => onPage(page)}
-              aria-label={`Page ${page}`}
-              aria-current={page === pagination.page ? 'page' : undefined}
-              className='tabular-nums'
-            >
-              {page}
-            </Button>
-          ))}
+        <div className='flex flex-wrap items-center gap-1'>
+          {buildPaginationItems(pagination.page, pagination.totalPages).map(
+            (item) =>
+              typeof item === 'number' ? (
+                <Button
+                  key={item}
+                  type='button'
+                  variant={item === pagination.page ? 'default' : 'ghost'}
+                  size='sm'
+                  onClick={() => onPage(item)}
+                  aria-label={`Page ${item}`}
+                  aria-current={item === pagination.page ? 'page' : undefined}
+                  className='min-w-8 px-2 tabular-nums'
+                >
+                  {item}
+                </Button>
+              ) : (
+                <span
+                  key={item}
+                  aria-hidden='true'
+                  className='inline-flex h-8 items-center justify-center px-1 text-xs text-muted-foreground select-none'
+                >
+                  …
+                </span>
+              ),
+          )}
         </div>
         <Button
           type='button'
@@ -424,7 +449,10 @@ export default function AssessmentsPage() {
           [
             { value: 'all', label: 'All reviews' },
             { value: 'completed', label: ASSESSMENT_STATUS_LABELS.completed },
-            { value: 'follow-up', label: ASSESSMENT_STATUS_LABELS['follow-up'] },
+            {
+              value: 'follow-up',
+              label: ASSESSMENT_STATUS_LABELS['follow-up'],
+            },
             { value: 'scheduled', label: ASSESSMENT_STATUS_LABELS.scheduled },
           ] as const
         ).map((item) => {
@@ -451,7 +479,10 @@ export default function AssessmentsPage() {
               >
                 <span
                   aria-hidden='true'
-                  className={cn('size-1.5 rounded-full', STATUS_DOT[item.value])}
+                  className={cn(
+                    'size-1.5 rounded-full',
+                    STATUS_DOT[item.value],
+                  )}
                 />
                 <span>{item.label}</span>
               </span>
@@ -501,7 +532,10 @@ export default function AssessmentsPage() {
           >
             <option value='all'>All statuses</option>
             {ASSESSMENT_STATUSES.map((status) => (
-              <option key={status} value={status}>
+              <option
+                key={status}
+                value={status}
+              >
                 {ASSESSMENT_STATUS_LABELS[status]}
               </option>
             ))}
@@ -514,7 +548,10 @@ export default function AssessmentsPage() {
           >
             <option value='all'>All vendors</option>
             {state.vendors.map((vendor) => (
-              <option key={vendor.id} value={vendor.id}>
+              <option
+                key={vendor.id}
+                value={vendor.id}
+              >
                 {vendor.name}
               </option>
             ))}
@@ -522,7 +559,10 @@ export default function AssessmentsPage() {
         </div>
         <div className='mt-3.5 flex flex-wrap items-center justify-between gap-2.5 border-t pt-3'>
           <div className='flex flex-wrap items-center gap-2.5'>
-            <p role='status' className='text-xs text-muted-foreground'>
+            <p
+              role='status'
+              className='text-xs text-muted-foreground'
+            >
               <span className='font-semibold tabular-nums text-foreground'>
                 {filtered.length}
               </span>{' '}

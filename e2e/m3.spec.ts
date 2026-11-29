@@ -212,3 +212,54 @@ test.describe('mobile vendor directory', () => {
     await expect(page.getByText('No vendors match these filters')).toBeVisible();
   });
 });
+
+test('bounds pagination on large datasets at desktop and 375px mobile without overflow', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const vendors = Array.from({ length: 120 }, (_, index) => ({
+      id: `ven-scale-${String(index + 1).padStart(3, '0')}`,
+      name: `Scale Vendor ${String(index + 1).padStart(3, '0')}`,
+      website: `https://scale-${index + 1}.example`,
+      category: 'Analytics',
+      region: 'Europe',
+      criticality: 'tier-2',
+      dataAccess: 'internal',
+      status: 'active',
+      rating: 75,
+      contactName: 'Sam Rivera',
+      contactEmail: `sam${index + 1}@scale.example`,
+      notes: 'Large portfolio pagination check.',
+      createdAt: '2025-01-10',
+      updatedAt: '2026-10-10',
+    }));
+    window.localStorage.setItem(
+      'vrc:data:v1',
+      JSON.stringify({ schemaVersion: 1, vendors, assessments: [] }),
+    );
+  });
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/vendors?page=6');
+
+  const nav = page.getByRole('navigation', { name: 'Vendor pagination' });
+  await expect(nav).toBeVisible();
+  const pageButtons = nav.getByRole('button', { name: /^Page \d+$/ });
+  expect(await pageButtons.count()).toBeLessThanOrEqual(5);
+  await expect(nav.getByRole('button', { name: 'Page 6' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+
+  await nav.getByRole('button', { name: 'Page 12' }).click();
+  await expect(page).toHaveURL(/page=12/);
+  await expect(nav.getByRole('button', { name: 'Page 12' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+});

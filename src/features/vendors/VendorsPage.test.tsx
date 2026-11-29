@@ -40,9 +40,18 @@ async function fillRequiredVendorFields(
   await user.type(scope.getByLabelText('Website'), values.website);
   await user.selectOptions(scope.getByLabelText('Category'), 'Analytics');
   await user.selectOptions(scope.getByLabelText('Region'), 'Europe');
-  await user.selectOptions(scope.getByLabelText('Criticality'), 'Tier 2 · Important');
-  await user.selectOptions(scope.getByLabelText('Data access'), 'Internal data');
-  await user.type(scope.getByLabelText('Simulated rating'), values.rating ?? '72');
+  await user.selectOptions(
+    scope.getByLabelText('Criticality'),
+    'Tier 2 · Important',
+  );
+  await user.selectOptions(
+    scope.getByLabelText('Data access'),
+    'Internal data',
+  );
+  await user.type(
+    scope.getByLabelText('Simulated rating'),
+    values.rating ?? '72',
+  );
   await user.type(scope.getByLabelText('Contact name'), 'Sam Rivera');
   await user.type(scope.getByLabelText('Contact email'), 'sam@juniper.example');
 }
@@ -66,9 +75,13 @@ describe('vendor directory management', () => {
       name: 'Juniper Metrics',
       website: 'juniper.example',
     });
-    await user.click(within(dialog).getByRole('button', { name: 'Create vendor' }));
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Create vendor' }),
+    );
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
     expect(screen.getByText('Vendor created.')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Search vendors'), 'juniper');
     expect(
@@ -77,7 +90,9 @@ describe('vendor directory management', () => {
 
     const saved = loadAppData();
     expect(saved.source).toBe('storage');
-    expect(saved.data.vendors.some((vendor) => vendor.name === 'Juniper Metrics')).toBe(true);
+    expect(
+      saved.data.vendors.some((vendor) => vendor.name === 'Juniper Metrics'),
+    ).toBe(true);
   });
 
   it('edits a vendor while preserving its creation date', async () => {
@@ -95,11 +110,17 @@ describe('vendor directory management', () => {
     const name = within(dialog).getByLabelText('Vendor name');
     await user.clear(name);
     await user.type(name, 'Northstar Payments Europe');
-    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save changes' }),
+    );
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
     expect(screen.getByText('Vendor updated.')).toBeInTheDocument();
-    expect(within(table).getByText('Northstar Payments Europe')).toBeInTheDocument();
+    expect(
+      within(table).getByText('Northstar Payments Europe'),
+    ).toBeInTheDocument();
 
     const saved = loadAppData().data.vendors.find(
       (vendor) => vendor.name === 'Northstar Payments Europe',
@@ -117,12 +138,18 @@ describe('vendor directory management', () => {
     ).length;
 
     const table = screen.getByRole('table');
-    await user.click(within(table).getByRole('button', { name: 'Delete Aster Cloud' }));
+    await user.click(
+      within(table).getByRole('button', { name: 'Delete Aster Cloud' }),
+    );
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText(/linked assessment/)).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: 'Delete vendor' }));
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Delete vendor' }),
+    );
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
     expect(
       screen.getByText(
         new RegExp(`Aster Cloud and ${linked} linked assessments were deleted`),
@@ -131,7 +158,9 @@ describe('vendor directory management', () => {
 
     const saved = loadAppData().data;
     expect(saved.vendors.some((item) => item.id === vendor?.id)).toBe(false);
-    expect(saved.assessments.some((item) => item.vendorId === vendor?.id)).toBe(false);
+    expect(saved.assessments.some((item) => item.vendorId === vendor?.id)).toBe(
+      false,
+    );
   });
 
   it('rejects duplicate names, unsafe URLs and invalid ratings', async () => {
@@ -143,7 +172,9 @@ describe('vendor directory management', () => {
       website: 'javascript:alert(1)',
       rating: '101',
     });
-    await user.click(within(dialog).getByRole('button', { name: 'Create vendor' }));
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Create vendor' }),
+    );
 
     expect(
       within(dialog).getByText('A vendor with this name already exists.'),
@@ -164,9 +195,13 @@ describe('vendor directory management', () => {
     await user.type(website, 'https://juniper.example');
     await user.clear(rating);
     await user.type(rating, '72');
-    await user.click(within(dialog).getByRole('button', { name: 'Create vendor' }));
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Create vendor' }),
+    );
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
     expect(screen.getByText('Vendor created.')).toBeInTheDocument();
   });
 
@@ -204,5 +239,50 @@ describe('vendor directory management', () => {
     expect(screen.getByText(/active filters/)).toHaveTextContent(
       '1 vendor match 2 active filters.',
     );
+  });
+
+  it('bounds pagination controls for large vendor datasets', async () => {
+    const seed = createSeedData();
+    const base = seed.vendors[0];
+    const largeVendors = Array.from({ length: 120 }, (_, index) => ({
+      ...base,
+      id: `ven-bulk-${String(index + 1).padStart(3, '0')}`,
+      name: `Bulk Vendor ${String(index + 1).padStart(3, '0')}`,
+      contactEmail: `contact${index + 1}@bulk.example`,
+      website: `https://bulk-${index + 1}.example`,
+    }));
+
+    window.localStorage.setItem(
+      'vrc:data:v1',
+      JSON.stringify({
+        schemaVersion: 1,
+        vendors: largeVendors,
+        assessments: [],
+      }),
+    );
+
+    const { user } = renderPage('/vendors?page=6');
+    const nav = screen.getByRole('navigation', { name: 'Vendor pagination' });
+    const pageButtons = within(nav).getAllByRole('button', {
+      name: /^Page \d+$/,
+    });
+
+    expect(pageButtons.length).toBeLessThanOrEqual(5);
+    expect(
+      within(nav).getByRole('button', { name: 'Page 1' }),
+    ).toBeInTheDocument();
+    expect(within(nav).getByRole('button', { name: 'Page 6' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(
+      within(nav).getByRole('button', { name: 'Page 12' }),
+    ).toBeInTheDocument();
+
+    await user.click(within(nav).getByRole('button', { name: 'Page 12' }));
+    expect(currentParams().get('page')).toBe('12');
+    expect(
+      within(nav).getByRole('button', { name: 'Page 12' }),
+    ).toHaveAttribute('aria-current', 'page');
   });
 });

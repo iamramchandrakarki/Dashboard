@@ -12,7 +12,10 @@ import {
   Trash2Icon,
   XIcon,
 } from 'lucide-react';
-import { ActiveFilterChips, type FilterChip } from '@/components/ActiveFilterChips';
+import {
+  ActiveFilterChips,
+  type FilterChip,
+} from '@/components/ActiveFilterChips';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { PageHeader } from '@/components/Page';
 import { RatingMeter } from '@/components/RatingMeter';
@@ -37,6 +40,7 @@ import {
   type Vendor,
 } from '@/data/types';
 import { RISK_TIER_LABELS, RISK_TIERS } from '@/lib/risk';
+import { buildPaginationItems } from '@/lib/pagination';
 import { useStableSearchParams } from '@/lib/use-stable-search-params';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/app-context';
@@ -53,10 +57,7 @@ import {
   type VendorSortField,
 } from './vendor-directory';
 
-type FormState =
-  | { mode: 'create' }
-  | { mode: 'edit'; vendor: Vendor }
-  | null;
+type FormState = { mode: 'create' } | { mode: 'edit'; vendor: Vendor } | null;
 
 function parseOption<T extends string>(
   options: readonly T[],
@@ -89,7 +90,11 @@ function SortableHeader({
     <th
       scope='col'
       aria-sort={
-        active ? (query.direction === 'asc' ? 'ascending' : 'descending') : 'none'
+        active
+          ? query.direction === 'asc'
+            ? 'ascending'
+            : 'descending'
+          : 'none'
       }
       className={cn(
         'px-4 py-2.5 font-medium first:pl-5',
@@ -130,7 +135,10 @@ function FilterSelect({
 }) {
   return (
     <div className='space-y-1.5'>
-      <Label htmlFor={id} className='text-[11px] text-muted-foreground'>
+      <Label
+        htmlFor={id}
+        className='text-[11px] text-muted-foreground'
+      >
         {label}
       </Label>
       <Select
@@ -330,7 +338,10 @@ export default function VendorsPage() {
           >
             <option value='all'>All risk tiers</option>
             {RISK_TIERS.map((tier) => (
-              <option key={tier} value={tier}>
+              <option
+                key={tier}
+                value={tier}
+              >
                 {RISK_TIER_LABELS[tier]}
               </option>
             ))}
@@ -346,7 +357,10 @@ export default function VendorsPage() {
           >
             <option value='all'>All regions</option>
             {REGIONS.map((region) => (
-              <option key={region} value={region}>
+              <option
+                key={region}
+                value={region}
+              >
                 {region}
               </option>
             ))}
@@ -362,7 +376,10 @@ export default function VendorsPage() {
           >
             <option value='all'>All statuses</option>
             {VENDOR_STATUSES.map((status) => (
-              <option key={status} value={status}>
+              <option
+                key={status}
+                value={status}
+              >
                 {VENDOR_STATUS_LABELS[status]}
               </option>
             ))}
@@ -380,7 +397,10 @@ export default function VendorsPage() {
           >
             <option value='all'>All tiers</option>
             {CRITICALITY_TIERS.map((tier) => (
-              <option key={tier} value={tier}>
+              <option
+                key={tier}
+                value={tier}
+              >
                 {CRITICALITY_LABELS[tier]}
               </option>
             ))}
@@ -389,7 +409,10 @@ export default function VendorsPage() {
 
         <div className='mt-3.5 flex flex-wrap items-center justify-between gap-2.5 border-t pt-3'>
           <div className='flex flex-wrap items-center gap-2.5'>
-            <p role='status' className='text-xs text-muted-foreground'>
+            <p
+              role='status'
+              className='text-xs text-muted-foreground'
+            >
               <span className='font-semibold tabular-nums text-foreground'>
                 {filtered.length}
               </span>{' '}
@@ -707,11 +730,19 @@ function EmptyPortfolio({ onAdd }: { onAdd: () => void }) {
         Settings.
       </p>
       <div className='mt-4 flex flex-wrap justify-center gap-2'>
-        <Button type='button' size='sm' onClick={onAdd}>
+        <Button
+          type='button'
+          size='sm'
+          onClick={onAdd}
+        >
           <PlusIcon />
           Add vendor
         </Button>
-        <Button asChild variant='outline' size='sm'>
+        <Button
+          asChild
+          variant='outline'
+          size='sm'
+        >
           <Link to='/settings'>Open settings</Link>
         </Button>
       </div>
@@ -765,7 +796,7 @@ function Pagination({
         </div>
       </div>
 
-      <div className='flex items-center justify-between gap-1.5 sm:justify-end'>
+      <div className='flex flex-wrap items-center justify-between gap-1.5 sm:justify-end'>
         <Button
           type='button'
           variant='outline'
@@ -776,24 +807,32 @@ function Pagination({
         >
           <ChevronLeftIcon />
         </Button>
-        <div className='flex items-center gap-1'>
-          {Array.from(
-            { length: pagination.totalPages },
-            (_, index) => index + 1,
-          ).map((page) => (
-            <Button
-              key={page}
-              type='button'
-              variant={page === pagination.page ? 'default' : 'ghost'}
-              size='icon-sm'
-              onClick={() => onPage(page)}
-              aria-label={`Page ${page}`}
-              aria-current={page === pagination.page ? 'page' : undefined}
-              className='tabular-nums'
-            >
-              {page}
-            </Button>
-          ))}
+        <div className='flex flex-wrap items-center gap-1'>
+          {buildPaginationItems(pagination.page, pagination.totalPages).map(
+            (item) =>
+              typeof item === 'number' ? (
+                <Button
+                  key={item}
+                  type='button'
+                  variant={item === pagination.page ? 'default' : 'ghost'}
+                  size='sm'
+                  onClick={() => onPage(item)}
+                  aria-label={`Page ${item}`}
+                  aria-current={item === pagination.page ? 'page' : undefined}
+                  className='min-w-8 px-2 tabular-nums'
+                >
+                  {item}
+                </Button>
+              ) : (
+                <span
+                  key={item}
+                  aria-hidden='true'
+                  className='inline-flex h-8 items-center justify-center px-1 text-xs text-muted-foreground select-none'
+                >
+                  …
+                </span>
+              ),
+          )}
         </div>
         <Button
           type='button'
